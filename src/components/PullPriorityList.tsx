@@ -9,7 +9,7 @@ type Row = {
   ring: number; residual: number | null; testMarket: boolean; saturated?: boolean;
   wealth: number | null; landShare: number | null;
   medianBand?: string | null; medianSold?: number | null; oosShare?: number | null; absenteeShare?: number | null;
-  coverage: "never" | "clear" | "cooldown"; cooldownLeft: number; hasTrends: boolean; priority: number;
+  coverage: "never" | "clear" | "cooldown"; cooldownLeft: number; hasTrends: boolean; gge: boolean; priority: number;
 };
 
 function covChip(c: Row) {
@@ -25,6 +25,7 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
     <details open className="rounded-2xl border border-emerald-200 bg-white shadow-sm">
       <summary className="cursor-pointer list-none px-4 py-3 text-[15px] font-black text-slate-800">
         📋 Pull Priority <span className="font-semibold text-slate-400">— pull these next (land velocity × buyers waiting × 🍩 conversion ring × clear to pull)</span>
+        <span className="ml-1 text-[11px] font-normal text-emerald-600">· 🌴 GGE play ranked first (above waterfront)</span>
         <span className="ml-1 text-[11px] font-normal text-fuchsia-500">· 🧪 = least-saturated test market</span>
       </summary>
       <div className="overflow-x-auto px-2 pb-3">
@@ -51,7 +52,8 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
               <tr key={r.fips} className="border-t border-slate-100 hover:bg-slate-50">
                 <td className="px-2 py-1.5 font-bold text-slate-400">{i + 1}</td>
                 <td className="px-2 py-1.5 font-bold text-slate-800">
-                  {r.tier === "target" ? "🟢" : "🟠"} {r.name} <span className="font-semibold text-slate-400">{r.state}</span>
+                  {r.gge ? "🌴" : r.tier === "target" ? "🟢" : "🟠"} {r.name} <span className="font-semibold text-slate-400">{r.state}</span>
+                  {r.gge && <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700" title="GGE pattern — our #1 land play: buildable upland hiding in overlooked, builder-wanted acreage with out-of-state owners (the Cruz×Duong money-maker). Ranked ABOVE waterfront.">🌴 GGE play</span>}
                   {r.testMarket && <span className="ml-1 rounded bg-fuchsia-100 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-700" title="Test market: a conversion ring we can sell into (buyers) that we haven't saturated — least-competed ground to test leads">🧪 test</span>}
                   {r.saturated && <span className="ml-1 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-500" title="Big, heavily-worked metro — great market but saturated; ranked down in favor of less-competed ground">🏙 saturated</span>}
                 </td>

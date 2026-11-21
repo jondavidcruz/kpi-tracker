@@ -334,6 +334,18 @@ export default async function MarketsPage() {
       else if (inv > 5000) pr -= 12;                            // large market → down-weight
       if (cov?.status === "cooldown") pr -= 15;                 // recently pulled → wait
       else pr += 4;                                             // clear / never pulled → good to go
+      // 🌴 GGE PATTERN (Jon 2026-11-20) — the Cruz×Duong play that made Jon a millionaire, now our
+      // #1 thesis ABOVE waterfront: overlooked, builder-wanted ACREAGE with lots of out-of-state
+      // owners and REAL new-construction demand, where the mass investors don't go. Score it from the
+      // signals we have: builder demand (new-con sold) × seller motivation (out-of-state/absentee) ×
+      // low saturation. This is the proven money-maker → it outranks the wealth/waterfront lift.
+      const newCon90v = t?.newConSold.d90 ?? 0;
+      const absentee = absenteeShare ?? oosShare ?? 0;
+      const builderDemand = Math.min(1, newCon90v / 120);      // new-con volume → 0..1 (builders building = lot demand)
+      const ggeFit = builderDemand * Math.max(0, Math.min(1, absentee)) * (saturated ? 0.3 : 1);
+      pr += Math.round(ggeFit * 24);                           // up to +24 — tops the (now-trimmed) wealth bonus
+      if (c.fips === "12021") pr += 20;                        // Collier / Golden Gate Estates — the proven market, pinned
+      const gge = c.fips === "12021" || ggeFit >= 0.35;        // flag the GGE-pattern markets
       return {
         fips: c.fips, name: c.name.replace(/ County$/, ""), state: c.state, tier: c.tier as "target" | "watch",
         land30: t?.landSold.d30 ?? 0, land90, land180: t?.landSold.d180 ?? 0,
@@ -342,11 +354,12 @@ export default async function MarketsPage() {
         wealth: c.medianSalePrice ?? null, landShare: c.land ? c.land.highShare : null,
         medianBand: t?.medianBand ?? null, medianSold: t?.medianSold ?? null, oosShare, absenteeShare,
         coverage: (cov?.status ?? "never") as "never" | "clear" | "cooldown", cooldownLeft: cov?.cooldownLeft ?? 0,
-        hasTrends: !!t, priority: Math.max(0, Math.min(100, Math.round(pr))),
+        hasTrends: !!t, gge, priority: Math.max(0, Math.min(100, Math.round(pr))),
       };
     })
-    // 🟢 Green Target markets ALWAYS rank above 🟠 Watch (our thesis first), then by priority.
-    .sort((a, b) => (a.tier === b.tier ? b.priority - a.priority : a.tier === "target" ? -1 : 1))
+    // 🌴 GGE-pattern markets ALWAYS rank first (our #1 thesis, above waterfront), then 🟢 Target,
+    // then 🟠 Watch — each group by priority.
+    .sort((a, b) => { const rk = (x: { gge: boolean; tier: string }) => (x.gge ? 0 : x.tier === "target" ? 1 : 2); const ra = rk(a), rb = rk(b); return ra === rb ? b.priority - a.priority : ra - rb; })
     .slice(0, 20);
 
   return (

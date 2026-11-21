@@ -335,10 +335,11 @@ export function scoreCounties(counties: CountyScan[]): CountyScan[] {
       r.push("⚠️ High-volume cheap-land glut — tons of platted lots, few ≥$100k (Lehigh-Acres / Port-Charlotte style)");
     }
     // 🏆 Elite-market lift (Viktoriia's wealth research) — affluent / waterfront markets rank up
-    // even when land data is thin (e.g. Palm Beach shows land "—"). wealth 5.0 → +16, 4.5 → +12.
+    // even when land data is thin (e.g. Palm Beach shows land "—"). Trimmed (Jon 2026-11-20) so the
+    // GGE wetland-acreage play outranks waterfront: wealth 5.0 → +10, 4.5 → +7.5 (was +16/+12).
     const wt = wealthFor(c.fips);
     if (wt) {
-      score = Math.min(100, score + Math.max(0, Math.round((wt.wealth - 3) * 8)));
+      score = Math.min(100, score + Math.max(0, Math.round((wt.wealth - 3) * 5)));
       r.push(`🏆 ${wt.label} — elite market (wealth ${wt.wealth.toFixed(1)}/5${wt.enclaves.length ? `, enclaves: ${wt.enclaves.slice(0, 3).join(", ")}` : ""})`);
     }
     // 🧾 Land SOLD signal — markets where land ACTUALLY sells ≥$100k rank up (truer than assessed).

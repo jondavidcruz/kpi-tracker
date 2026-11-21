@@ -521,6 +521,7 @@ export const PLAYBOOKS: Playbook[] = [
       ] },
       { heading: "Step 3 — Pricing + protect the spread", bullets: [
         "Offer ≈ 50% of the low comp. Resell floor = low comp, ceiling = high comp (same acreage, upland, last 6 mo).",
+        "💧 Wetland tier = PRICE it, don't skip it. We still offer on wetland-flagged lots — just at ~50% OFF the buildable number (and some 'wetland' is actually buildable upland once you check the record). So: 🟢 Buildable = full offer · 🟡 Marginal = verify on records, near-full · 🔵 Wetland = 50%-off offer. The screen sets the price, not whether we reach out.",
         "Protect the spread on dispo with a double-close / blind-HUD title so the buyer never sees our buy price (Duong's hard-learned $45k lesson).",
         "New-market rule (Duong's): line up 2–3 builder/realtor buyers BEFORE marketing a new area hard, so a yes doesn't sit.",
       ] },
