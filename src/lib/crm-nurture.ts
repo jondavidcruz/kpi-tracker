@@ -245,3 +245,73 @@ async function writeLog(list: LogEntry[]) {
   else await db.resource.create({ data: { title: "nurture-park-log", category: LOG_CAT, url: "", description } });
 }
 async function appendLog(e: LogEntry) { try { await writeLog([e, ...(await readLog())]); } catch { /* best-effort */ } }
+
+// ↩️ BULK RESTORE (Jon 2026-11-23): bring back leads the daily sweeps moved in the
+// last `days` (default 7 — "restore the week"), WITHOUT undoing months of older
+// moves. Only restores a lead still sitting untouched in the ghosted/nurture target
+// (a rep who already moved it is never clobbered). Dry-run by default; &commit=1 applies.
+// Optional `findName` locates a specific lead's current pipeline/stage. Admin-gated by the route.
+export async function restoreSwept(opts: { days?: number; commit?: boolean; findName?: string } = {}) {
+  const days = Math.max(1, Math.min(60, opts.days ?? 7));
+  const cutoff = new Date(Date.now() - days * 86400_000).toISOString();
+  const commit = !!opts.commit;
+
+  // --- GHOST: offers moved to Cold · Ghosted Offer ---
+  const gLog = await readGhostLog();
+  const gRecent = gLog.filter((e) => e.at >= cutoff);
+  const ghostCandidates = gRecent.reduce((s, e) => s + e.moves.length, 0);
+  let ghostRestored = 0;
+  if (commit) {
+    const evts: Array<{ contactId: string; oppId: string; kind: string; actor: string; body: string }> = [];
+    for (const run of gRecent) {
+      for (const m of run.moves) {
+        const r = await db.crmOpportunity.updateMany({
+          where: { id: m.id, pipeline: run.toPipeline, stage: run.toStage },
+          data: { pipeline: m.fromPipeline, stage: m.from },
+        });
+        if (r.count) { ghostRestored += r.count; evts.push({ contactId: m.contactId, oppId: m.id, kind: "stage", actor: GHOST_ACTOR, body: `${run.toStage} → ${m.fromPipeline} · ${m.from} · ↩️ restored (bulk, last ${days}d)` }); }
+      }
+    }
+    if (evts.length) await db.crmEvent.createMany({ data: evts }).catch(() => {});
+    await writeGhostLog(gLog.filter((e) => e.at < cutoff)); // drop the runs we just restored
+  }
+
+  // --- PARK: new leads moved to Nurture ---
+  const pLog = await readLog();
+  const pRecent = pLog.filter((e) => e.at >= cutoff);
+  const parkCandidates = pRecent.reduce((s, e) => s + e.moves.length, 0);
+  let parkRestored = 0;
+  if (commit) {
+    const ids: string[] = [];
+    for (const run of pRecent) {
+      for (const m of run.moves) {
+        const r = await db.crmOpportunity.updateMany({ where: { id: m.id, stage: m.to }, data: { stage: m.from } });
+        if (r.count) { parkRestored += r.count; ids.push(m.id); }
+      }
+    }
+    if (ids.length) {
+      const opps = await db.crmOpportunity.findMany({ where: { id: { in: ids } }, select: { id: true, contactId: true } });
+      const cmap = new Map(opps.map((o) => [o.id, o.contactId]));
+      await db.crmEvent.createMany({ data: ids.map((id) => ({ contactId: cmap.get(id) ?? "", oppId: id, kind: "stage", actor: ACTOR, body: `↩️ restored from Nurture (bulk, last ${days}d)` })) }).catch(() => {});
+    }
+    await writeLog(pLog.filter((e) => e.at < cutoff));
+  }
+
+  // --- locate a specific lead by name (e.g. to confirm where it landed) ---
+  let found: unknown = null;
+  if (opts.findName && opts.findName.trim()) {
+    const q = opts.findName.trim();
+    const contacts = await db.crmContact.findMany({ where: { name: { contains: q, mode: "insensitive" } }, select: { id: true, name: true, phone: true, assignedTo: true, archivedAt: true }, take: 10 });
+    const cids = contacts.map((c) => c.id);
+    const opps = cids.length ? await db.crmOpportunity.findMany({ where: { contactId: { in: cids } }, select: { id: true, title: true, pipeline: true, stage: true, assignedTo: true, archivedAt: true } }) : [];
+    found = { matchedContacts: contacts.length, contacts, opps };
+  }
+
+  return {
+    ok: true, days, committed: commit,
+    ghost: { candidates: ghostCandidates, restored: ghostRestored, runsInWindow: gRecent.length },
+    park: { candidates: parkCandidates, restored: parkRestored, runsInWindow: pRecent.length },
+    note: commit ? "Restored; leads already moved by a rep were left alone." : "DRY RUN — add &commit=1 to restore.",
+    found,
+  };
+}
