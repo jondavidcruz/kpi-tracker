@@ -559,11 +559,12 @@ export default function UnderwritingCalculator({ defaultCloseCost = 1500, closeC
   const novFeeBasis = nList > 0 ? nList : arv;
   const novSuggestedFee = feeForArv(novFeeBasis);
   const nMinFee = f.nMinFee != null && f.nMinFee !== "" ? n("nMinFee") : novSuggestedFee;
-  // HARD-CODED (per Jon — not per-deal knobs): a listing realistically nets ~95%
-  // of list (price drops + concessions), and we cover ONLY the seller-side closing
+  // Expected sale = the FULL list price (Jon 2026-11-23: stop haircutting it — the
+  // old 95%-of-list "realism" cut dropped the seller payout too low; the list price
+  // is the number we're selling for). We still cover ONLY the seller-side closing
   // (~1.5%); the buyer's closing costs are never our problem.
-  const nRealismPct = 95;
-  const nExpectedSale = nList * (nRealismPct / 100);
+  const nRealismPct = 100;
+  const nExpectedSale = nList;
   const nSellerClosePct = 1.5; // seller-side only — never the buyer's
   const nSellerClose = nExpectedSale * (nSellerClosePct / 100);
   const isNovTab = tab === "novation" || tab === "novation_land";
@@ -1600,7 +1601,7 @@ export default function UnderwritingCalculator({ defaultCloseCost = 1500, closeC
               </div>
               {feeTierTable(novFeeBasis, "similar-condition value (EMV for land)")}
               <Field k="nComm" label="Agent commission" suffix="%" placeholder="5" req="opt" />
-              <p className="sm:col-span-2 -mt-1 text-[10px] italic text-slate-400">📌 Baked in automatically: sale nets 95% of list (price drops + concessions) and we cover the seller-side closing ({nSellerClosePct}% — the market default) — never the buyer&apos;s.</p>
+              <p className="sm:col-span-2 -mt-1 text-[10px] italic text-slate-400">📌 Baked in automatically: we use your full list price as the expected sale, and cover the seller-side closing ({nSellerClosePct}% — the market default) — never the buyer&apos;s.</p>
               <Field k="nReserve" label="Reserve — misc + lender repairs ($)" prefix="$" placeholder="0" req="opt" />
               <Field k="nRepairCredit" label="Buyer repair credit" prefix="$" req="opt" />
               <Field k="nHoa" label="Monthly HOA ($)" prefix="$" placeholder="0" req="opt" />

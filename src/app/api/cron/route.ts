@@ -4633,12 +4633,16 @@ export async function GET(request: Request) {
     const calls = await writeDay(yesterday, tz);
     const opps = await writeOpps(yesterday, tz);
     const activity = await writeActivity(yesterday, calls.wrote, opps);
-    // 🌙 daily auto-park of never-called NEW leads untouched 30+ days (best-effort)
+    // 🌙 never-called NEW leads untouched 30+ days — PAUSED (Jon 2026-11-23: leads were
+    // disappearing off the acquisitions board over the weekend). Report-only (commit:false):
+    // it still surfaces candidates but no longer MOVES anything. Re-arm with commit:true when ready.
     let nurturePark: unknown = null;
-    try { const { parkNeverCalled } = await import("@/lib/crm-nurture"); nurturePark = await parkNeverCalled({ commit: true, days: 30 }); } catch (e) { nurturePark = { error: String(e).slice(0, 150) }; }
-    // 👻 daily auto-sweep of ghosted offer/contract leads (>30d silent, no answer) → Cold · Ghosted Offer
+    try { const { parkNeverCalled } = await import("@/lib/crm-nurture"); nurturePark = await parkNeverCalled({ commit: false, days: 30 }); } catch (e) { nurturePark = { error: String(e).slice(0, 150) }; }
+    // 👻 ghosted offer/contract sweep → Cold · Ghosted Offer — PAUSED (Jon 2026-11-23): this is
+    // what moved stale offers OFF the acquisitions board. Report-only (commit:false) until Jon
+    // re-enables (and ideally reworked to FLAG in place rather than move to a different pipeline).
     let ghostSweep: unknown = null;
-    try { const { ghostStaleOffers } = await import("@/lib/crm-nurture"); ghostSweep = await ghostStaleOffers({ commit: true, days: 30 }); } catch (e) { ghostSweep = { error: String(e).slice(0, 150) }; }
+    try { const { ghostStaleOffers } = await import("@/lib/crm-nurture"); ghostSweep = await ghostStaleOffers({ commit: false, days: 30 }); } catch (e) { ghostSweep = { error: String(e).slice(0, 150) }; }
     return NextResponse.json({ ok: true, date: yesterday, calls: calls.wrote, offersContracts: opps.counts, activity, nurturePark, ghostSweep });
   }
 
