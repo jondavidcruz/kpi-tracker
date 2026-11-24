@@ -203,6 +203,13 @@ export default function CrmQuickView({ stages, pipelineStages, marketingSteps = 
                 {(formatAddress(d.title) || d.contact.address) && (
                   <div className="truncate text-[12.5px] font-semibold text-slate-600" title={formatAddress(d.title) || d.contact.address}>📍 {formatAddress(d.title) || d.contact.address}</div>
                 )}
+                {/* 🧭 APN right under the property address (Jon 2026-11-24) — pulled from the
+                    property OR land details, so same-address parcels are never confused. */}
+                {(() => {
+                  const f = d.formData as { property?: { apn?: string }; land?: { apn?: string } } | null;
+                  const apn = f?.property?.apn || f?.land?.apn || "";
+                  return apn ? <div className="truncate text-[11.5px] font-semibold text-slate-500" title={`Parcel number (APN) ${apn}`}>🧭 APN {apn}</div> : null;
+                })()}
                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                   <span className="font-semibold text-slate-400">Pipeline:</span>
                   <PipelineMover d={d} pipelineStages={pipelineStages} setSaved={setSaved} />

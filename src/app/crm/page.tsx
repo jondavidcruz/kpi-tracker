@@ -334,7 +334,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
       else if (hrs >= 3) badges.push(`⏳ ${Math.round(hrs)}h in comp — offer today`);
     }
     // APN/parcel for land with no street address (shows on the card in place of address)
-    const fd = (o.formData ?? {}) as { property?: { apn?: string } };
+    const fd = (o.formData ?? {}) as { property?: { apn?: string }; land?: { apn?: string } };
     return {
       id: o.id, title: o.title, contactName: o.contact.name, contactId: o.contactId, phone: o.contact.phone ? o.contact.phone.replace(/\.\d+$/, "") : o.contact.phone, address: formatAddress(o.title || "") || o.contact.address, stage: o.stage,
       assignedTo: o.assignedTo, tags: parseTags(o.tags), badges,
@@ -342,7 +342,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
       email: o.contact.email, smsUnread: smsUnread.get(o.contactId) ?? 0,
       valueNum: o.value ?? o.askPrice ?? 0, updatedAt: o.updatedAt.toISOString(), createdAt: o.createdAt.toISOString(),
       lastTouch: lastTouchFor(o.id, o.contactId)?.toISOString() ?? "",
-      apn: fd.property?.apn ?? "", apptDueToday: apptToday.length > 0, taskDueToday: due.length > 0,
+      apn: fd.property?.apn || fd.land?.apn || "", apptDueToday: apptToday.length > 0, taskDueToday: due.length > 0,
       followUpDue: !!(o.nextFollowUp && o.nextFollowUp <= today),
       waterfront: isWaterfront(o.formData),
       leadKind: resolveLeadKind(o.formData, o.pipeline),

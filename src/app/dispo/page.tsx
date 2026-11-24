@@ -268,7 +268,7 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
     nextTask: nextTaskByDeal.get(o.id) ?? "", nextAppt: nextApptByDeal.get(o.id)?.toISOString() ?? "", nextFollowUp: o.nextFollowUp || "",
     leadType: unifiedLeadBadge(sellerKind(o.formData, o.pipeline), resolveLeadKind(o.formData, o.pipeline)),
     parcels: parcelCount(o.formData, o.contact?.address, (o.formData as { property?: { apn?: string } } | null)?.property?.apn),
-    apn: (o.formData as { property?: { apn?: string } } | null)?.property?.apn ?? "",
+    apn: (() => { const f = o.formData as { property?: { apn?: string }; land?: { apn?: string } } | null; return f?.property?.apn || f?.land?.apn || ""; })(),
     acres: parseAcres(o.formData) ?? undefined,
     heat: readDealHeat(o.formData),
     offers: (() => { const s = offerStats(readDispoOffers(o.formData)); return { live: s.live, goal: OFFER_GOAL, total: s.total }; })(),
