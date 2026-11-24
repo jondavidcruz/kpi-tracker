@@ -151,6 +151,27 @@ export const PLAYBOOKS: Playbook[] = [
     ],
   },
   {
+    key: "k_land_dd_upland_wetland", title: "Upland vs Wetland — Land DD (Run Before Any Offer)", emoji: "🌲", category: "Deal Analysis",
+    summary: "The simple 3-check land process: how to tell in minutes if a parcel is buildable UPLAND (we offer) or WETLAND (we avoid) — before it ever goes to pricing. No land background needed.",
+    flow: [
+      { emoji: "🏛️", label: "County wetland list" }, { emoji: "🛰️", label: "NWI mapper" },
+      { emoji: "📊", label: "Zillow comps" }, { emoji: "🟢", label: "Upland → offer" },
+    ],
+    stats: [
+      { value: "3", label: "checks before any offer" }, { value: "🟢 Upland", label: "= build = we offer" },
+      { value: "🔴 Wetland", label: "= avoid, don't pull" }, { value: "6 mo", label: "comp window, same acreage" },
+    ],
+    sections: [
+      { heading: "🎯 Why this matters (read once)", body: "We make money on UPLAND lots — land you can actually build on — that hide inside wetland-heavy areas the big investors skip. Upland = buildable = we offer. Wetland = the buyer has to fight the mitigation process = we avoid, so don't pull it and don't offer. The rule: if you can't confirm a parcel is upland, you do NOT send it to pricing and you do NOT make an offer. ⚠️ Training needed — new to land? Do all three checks, in order, on every parcel." },
+      { heading: "Check 1 — County Wetland Determination (the decisive one)", bullets: ["Look up the parcel on the County Property Appraiser (Collier: collierappraiser.com) and copy the Parcel ID / Folio.", "Open the county's Wetland Determination list and Ctrl+F the Parcel ID.", "Label reads Uplands → buildable, keep going.", "🚫 Label reads Wetlands → stop. Avoid it.", "⚠️ Not on the list? Check the neighboring parcels' labels as a proxy, then lean on Checks 2 and 3."], tip: "This is the check that decides it — the other two confirm." },
+      { heading: "Check 2 — Wetlands Mapper (visual confirm)", bullets: ["Open the USFWS National Wetlands Inventory mapper: fws.gov/wetlands/data/mapper.html", "Type the address or drop a pin on the parcel.", "Clear / no color over the lot → upland signal.", "🚫 Dark green or blue shading → wetland signal."], tip: "The mapper is a flag, not the final word — a green shade isn't always wetland. Use it WITH Check 1, never alone. (We don't check flood zones unless a buyer asks.)" },
+      { heading: "Check 3 — Zillow Comps (prove there's a market)", bullets: ["On Zillow, filter to Sold, last 6 months, same acreage as our parcel.", "Pull the 3 closest sold comps and note the prices.", "Read the listing descriptions — sold land often says uplands or wetlands right in the text.", "⚠️ Too few results? Widen past 6 months until you get 3 comps."] },
+      { heading: "🟢🔴 Go / No-Go", bullets: ["🟢 GO → send to pricing: Check 1 says Uplands (or neighbors are upland) AND the mapper looks clear AND real comps exist.", "🚫 NO-GO → drop it: Check 1 says Wetlands, or the mapper is solid green/blue with nothing supporting upland.", "⚠️ FLAG → escalate to a manager: mixed, marginal, or no determination on file. Some of these have a buildable corner worth saving — don't offer, but don't trash it either."] },
+      { heading: "📤 When it's a GO, send pricing", bullets: ["Parcel ID + address + acreage.", "Which check confirmed upland.", "The 3 sold comps (price + acreage + any upland/wetland note).", "Owner situation — absentee? phone/email on file?"] },
+      { heading: "🚫 Don't-offer red flags (hard stops)", bullets: ["🚫 Parcel labeled Wetlands on the county list.", "🚫 Mapper shows the whole lot green/blue and nothing says upland.", "🚫 You couldn't complete all 3 checks — never offer on an unverified parcel.", "🚫 Owner has 5+ lots — that's an investor, skip per our pull rule."], tip: "The county's official determination + a survey are the final check before contract. This SOP gets us to a confident offer; it doesn't replace closing-side verification." },
+    ],
+  },
+  {
     key: "k_cash", title: "Cash Purchase Agreement (CRPA)", emoji: "💵", category: "Our Contracts",
     summary: "Our standard cash offer — the simplest agreement, for a straight cash purchase with no financing.",
     pdfUrl: "/playbooks/contracts/cash-crpa.pdf", pdfLabel: "the actual Cash Agreement",
