@@ -140,10 +140,10 @@ export async function createWebsiteLead(lead: WebsiteLead) {
 // Rotating templates so it never reads canned. Consent-gated.
 // Neutral — no company name or website (Jon 2026-11-11 anonymity rule); first names are fine.
 const WELCOME_TEXTS = [
-  (first: string, rep: string) => `Hi ${first}! We got your property info. Save this number — ${rep} from our team is calling you in the next 5 minutes. Reply STOP to opt out.`,
-  (first: string, rep: string) => `${first}, thanks for reaching out! Save our number — ${rep} will ring you within 5 minutes to talk through your options. Reply STOP to opt out.`,
-  (first: string, rep: string) => `Hey ${first} 👋 Your request is in. Keep this number handy — ${rep} on our team calls you in under 5 minutes. Reply STOP to opt out.`,
-  (first: string, rep: string) => `Hi ${first} — we received your property details. ${rep} is calling from this number within 5 minutes, so please pick up! Reply STOP to opt out.`,
+  (first: string, rep: string) => `Hi ${first}! We got your property info. Save this number — ${rep} from our team is calling you in the next 5 minutes.`,
+  (first: string, rep: string) => `${first}, thanks for reaching out! Save our number — ${rep} will ring you within 5 minutes to talk through your options.`,
+  (first: string, rep: string) => `Hey ${first} 👋 Your request is in. Keep this number handy — ${rep} on our team calls you in under 5 minutes.`,
+  (first: string, rep: string) => `Hi ${first} — we received your property details. ${rep} is calling from this number within 5 minutes, so please pick up!`,
 ];
 
 export async function sendWelcomeText(o: { contactId: string; oppId: string; phone: string; name: string; repName: string; address?: string }): Promise<void> {
