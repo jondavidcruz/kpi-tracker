@@ -595,10 +595,15 @@ export default function CrmKanban({ columns, cards: initial, counts = {}, sums =
                       const titleIsAddress = show.title && !!t && !titleIsName;
                       // Address + phone are the two things reps act on — make them
                       // big and colored so they pop off the card (Jon 2026-10-20).
+                      const showedAddr = titleIsAddress || (!titleIsAddress && !!addr);
+                      // 🧭 APN under the address on EVERY card that has one (Jon 2026-11-24:
+                      // same address repeats — e.g. three "34120 Naples, FL" — so the parcel
+                      // number is what tells them apart). Muted under an address; stands in as
+                      // the property line when there's no address at all.
                       return (<>
                         {titleIsAddress && <div className={`truncate text-[13px] font-semibold text-brand-navy ${blur}`}>📍 {t}</div>}
                         {!titleIsAddress && addr && <div className={`truncate text-[13px] font-semibold text-brand-navy ${blur}`}>📍 {addr}</div>}
-                        {!titleIsAddress && !addr && titleIsName && c.apn && <div className={`truncate text-[12px] font-semibold text-brand-navy ${blur}`}>🧭 APN {c.apn}</div>}
+                        {c.apn && <div title="Parcel number (APN) — the unique ID for this property, so same-address leads don't get confused" className={`truncate text-[11px] font-semibold ${showedAddr ? "text-slate-500" : "text-brand-navy"} ${blur}`}>🧭 APN {c.apn}</div>}
                       </>);
                     })()}
                     {c.phone && <div className={`text-[13px] font-bold text-emerald-600 ${privacy ? "select-none blur-[3px]" : ""}`}>📞 {c.phone}</div>}
