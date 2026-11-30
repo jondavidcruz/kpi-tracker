@@ -184,7 +184,49 @@ export async function evaluateAndRecordAlerts(
     }
   }
 
-  return created;
+  // 🪜 Funnel root-cause suppression (Jon 2026-11-30): if a rep's UPSTREAM calling effort already
+  // missed today (dials / connections / talk time), their DOWNSTREAM output misses (offers, contracts)
+  // are ALREADY explained by it — so don't make them answer 5 flags with the same excuse. Auto-resolve
+  // the downstream ones as "upstream_explained" (off the rep's list, off leadership escalation), leaving
+  // only the real bottleneck. If effort was THERE but output lagged, the output flags stand (it's a
+  // conversion problem, not an effort one). Each position has its own funnel, matched by name.
+  const suppressed = await suppressDownstreamByFunnel(date);
+  return created.filter((a) => !(a.userId && suppressed.has(`${a.kpiId}|${a.userId}`)));
+}
+
+/** Where a KPI sits in the calling funnel: upstream effort vs the output it drives (Jon's chain:
+ *  dials → connections → talk time → offers → contracts sent → contracts signed). */
+function funnelTier(key?: string | null, name?: string | null): "activity" | "output" | null {
+  const s = `${key ?? ""} ${name ?? ""}`.toLowerCase();
+  // OUTPUT first (it depends on the effort above it): offers, contracts, deals sent/sold/won/assigned.
+  if (/\boffer|contract|assigned|\bclosed|\bsigned|deal.?(s)?.?(sent|sold|won|assigned|closed)|sent to buyer/.test(s)) return "output";
+  // ACTIVITY = the calling/texting effort: dials, connects/answered, contacts, conversations, talk time.
+  if (/dial|\bcall|connect|answered|contact|conversation|talk.?time|\btext|\bsms|reach/.test(s)) return "activity";
+  return null; // unclassified KPIs (comps, tracking, etc.) are independent — never suppressed
+}
+
+/** Resolve each rep's downstream OUTPUT misses for `date` when an upstream ACTIVITY miss already
+ *  explains them. Returns the set of `${kpiId}|${userId}` suppressed, so they don't Chat-dispatch. */
+async function suppressDownstreamByFunnel(date: string): Promise<Set<string>> {
+  const suppressed = new Set<string>();
+  const open = await db.alert.findMany({
+    where: { date, status: { in: ["open", "ack"] }, userId: { not: null } },
+    include: { kpi: { select: { key: true, name: true } } },
+  });
+  const byUser = new Map<string, typeof open>();
+  for (const a of open) { if (!a.userId) continue; const arr = byUser.get(a.userId) ?? []; arr.push(a); byUser.set(a.userId, arr); }
+  for (const [, alerts] of byUser) {
+    const hasActivityMiss = alerts.some((a) => funnelTier(a.kpi?.key, a.kpi?.name) === "activity");
+    if (!hasActivityMiss) continue; // effort was there → let the output flags stand (conversion issue)
+    const downstream = alerts.filter((a) => funnelTier(a.kpi?.key, a.kpi?.name) === "output");
+    if (!downstream.length) continue;
+    await db.alert.updateMany({
+      where: { id: { in: downstream.map((a) => a.id) } },
+      data: { status: "resolved", resolutionCategory: "upstream_explained", resolvedBy: "funnel", resolvedAt: new Date() },
+    });
+    for (const a of downstream) if (a.userId) suppressed.add(`${a.kpiId}|${a.userId}`);
+  }
+  return suppressed;
 }
 
 async function evaluateOne(
@@ -765,6 +807,12 @@ export async function runScheduledChecks(opts?: {
   let missing: NewAlert[] = [];
   if (weekdayOrForce && (opts?.force || pastCutoff(cutoff, tz))) {
     missing = await generateMissingEntryAlerts(date);
+    // 🪜 Funnel suppression again after missing-entry flags, so a downstream "hasn't logged Contracts
+    // Sent" is also cleared when the upstream calling miss already explains it (Jon 2026-11-30).
+    if (missing.length) {
+      const sup = await suppressDownstreamByFunnel(date);
+      missing = missing.filter((a) => !(a.userId && sup.has(`${a.kpiId}|${a.userId}`)));
+    }
   }
 
   // KPI digest to the team's Google Chat — WEEKLY now (Monday evening only), not daily.
