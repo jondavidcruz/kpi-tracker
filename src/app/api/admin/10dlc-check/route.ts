@@ -32,11 +32,35 @@ async function telnyxAll(key: string, path: string): Promise<Rec[]> {
   return out;
 }
 
-export async function GET() {
+/** Probe a Telnyx endpoint and return its HTTP status + first-page sample (debug only). */
+async function probe(key: string, path: string): Promise<Rec> {
+  const r = await fetch(`https://api.telnyx.com/v2${path}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(15000) }).catch((e) => ({ ok: false, status: 0, json: async () => ({ fetchError: String(e) }) } as unknown as Response));
+  const status = (r as Response).status;
+  let body: Rec = {};
+  try { body = (await (r as Response).json()) as Rec; } catch { body = {}; }
+  const data = Array.isArray((body as { data?: unknown }).data) ? (body as { data?: Rec[] }).data! : [];
+  return { path, status, count: data.length, sample: data[0] ?? null, meta: (body as { meta?: unknown }).meta ?? null, errors: (body as { errors?: unknown }).errors ?? null };
+}
+
+export async function GET(req: Request) {
   const me = await getCurrentUser();
   if (!isAdmin(me)) return NextResponse.json({ error: "owner only" }, { status: 403 });
   const key = process.env.TELNYX_API_KEY;
   if (!key) return NextResponse.json({ error: "no TELNYX_API_KEY on the server" }, { status: 500 });
+
+  // 🔧 ?raw=1 — probe candidate Telnyx endpoints so we can see how THIS account stores 10DLC
+  // registration (per-number vs messaging-profile-level) and fix the detection accordingly.
+  if (new URL(req.url).searchParams.get("raw") === "1") {
+    const probes = await Promise.all([
+      probe(key, "/phone_number_campaigns?page[size]=3"),
+      probe(key, "/messaging_profiles?page[size]=3"),
+      probe(key, "/campaigns?page[size]=3"),
+      probe(key, "/campaign?page[size]=3"),
+      probe(key, "/10dlc/phone_number_campaigns?page[size]=3"),
+      probe(key, "/phone_numbers?page[size]=1"),
+    ]);
+    return NextResponse.json({ probes });
+  }
 
   // 1) every number on the account + its connection + whether it's SMS-capable (on a messaging profile)
   const numsRaw = await telnyxAll(key, "/phone_numbers");
