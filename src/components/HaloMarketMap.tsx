@@ -279,7 +279,16 @@ export default function HaloMarketMap({ markets, buyerPoints = [], geocodeRemain
       if (rows.length < 2) { setPullMsg("Empty or unreadable CSV."); return; }
       const header = rows[0].map((h) => h.trim().toLowerCase());
       const col = (...res: RegExp[]) => header.findIndex((h) => res.some((re) => re.test(h)));
-      const latI = col(/^lat/, /latitude/), lngI = col(/^lon/, /^lng/, /longitude/), zipI = col(/zip/, /postal/);
+      const latI = col(/^lat/, /latitude/), lngI = col(/^lon/, /^lng/, /longitude/);
+      // 🏠 PROPERTY zip ONLY — never the owner's MAILING zip. These are out-of-state-owner pulls, so a
+      // mailing-zip column is full of other states (MA/NJ/TX…) and would blow up "coverage" with ZIPs we
+      // never pulled (Jon 2026-11-30: coverage must track what we ACTUALLY pulled, not where owners live).
+      const isMail = (h: string) => /mail|owner|contact/.test(h);
+      const zipI = (() => {
+        const prop = header.findIndex((h) => /(zip|postal)/.test(h) && /(prop|site|situs|address|parcel)/.test(h) && !isMail(h));
+        if (prop >= 0) return prop;
+        return header.findIndex((h) => /(zip|postal)/.test(h) && !isMail(h)); // first non-mailing zip; -1 if none
+      })();
       if (latI < 0 || lngI < 0) { setPullMsg("No latitude/longitude columns found in this CSV."); return; }
       const pts: [number, number][] = []; const zipSet = new Set<string>(); let count = 0;
       for (let i = 1; i < rows.length; i++) {

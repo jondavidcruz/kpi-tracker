@@ -1,6 +1,10 @@
+"use client";
 // 📋 Pull Priority — the one ranked answer to "which market do we pull next?" (Jon 2026-11-11).
 // Combines land velocity + growth + buyers-waiting + clear-to-pull coverage into a single sorted
-// list so planning is a glance, not a hunt across the map. Server component (static table).
+// list so planning is a glance. Client component so the coverage filter (All / Pulled / Not pulled
+// yet) works instantly, no round-trip (Jon 2026-11-30).
+import { useState } from "react";
+
 type Row = {
   fips: string; name: string; state: string; tier: "target" | "watch";
   land30: number; land90: number; land180: number;
@@ -50,8 +54,17 @@ function repollCell(c: Row) {
 }
 
 export default function PullPriorityList({ rows }: { rows: Row[] }) {
+  const [filter, setFilter] = useState<"all" | "pulled" | "unpulled">("all");
   if (!rows.length) return null;
-  const anyTrends = rows.some((r) => r.hasTrends);
+  // "Pulled" = we have ANY pull record here (cooldown or clear). "Not pulled yet" = never pulled.
+  const pulled = rows.filter((r) => r.coverage !== "never");
+  const shown = filter === "pulled" ? pulled : filter === "unpulled" ? rows.filter((r) => r.coverage === "never") : rows;
+  const anyTrends = shown.some((r) => r.hasTrends);
+  const tabs: Array<{ k: "all" | "pulled" | "unpulled"; label: string; n: number }> = [
+    { k: "all", label: "All", n: rows.length },
+    { k: "pulled", label: "✅ Pulled", n: pulled.length },
+    { k: "unpulled", label: "🆕 Not pulled yet", n: rows.length - pulled.length },
+  ];
   return (
     <details open className="rounded-2xl border border-emerald-200 bg-white shadow-sm">
       <summary className="cursor-pointer list-none px-4 py-3 text-[15px] font-black text-slate-800">
@@ -59,6 +72,14 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
         <span className="ml-1 text-[11px] font-normal text-emerald-600">· 🌴 GGE play ranked first (above waterfront)</span>
         <span className="ml-1 text-[11px] font-normal text-fuchsia-500">· 🧪 = least-saturated test market</span>
       </summary>
+      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2 text-[11px]">
+        <span className="font-semibold text-slate-400">Show:</span>
+        {tabs.map((t) => (
+          <button key={t.k} onClick={() => setFilter(t.k)} className={`rounded-full px-2.5 py-0.5 font-bold transition ${filter === t.k ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+            {t.label} <span className={filter === t.k ? "text-emerald-100" : "text-slate-400"}>{t.n}</span>
+          </button>
+        ))}
+      </div>
       <div className="overflow-x-auto px-2 pb-3">
         <table className="w-full min-w-[640px] border-collapse text-[12px]">
           <thead>
@@ -80,7 +101,7 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
+            {shown.map((r, i) => (
               <tr key={r.fips} className="border-t border-slate-100 hover:bg-slate-50">
                 <td className="px-2 py-1.5 font-bold text-slate-400">{i + 1}</td>
                 <td className="px-2 py-1.5 font-bold text-slate-800">
@@ -131,7 +152,8 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
             ))}
           </tbody>
         </table>
-        {!anyTrends && <p className="px-2 pt-2 text-[11px] text-slate-400">Land-velocity numbers fill in after the next market refresh (daily, or hit 🔄 Refresh on Market Finder).</p>}
+        {shown.length === 0 && <p className="px-2 pt-3 text-[12px] text-slate-400">No markets in this view.</p>}
+        {!anyTrends && shown.length > 0 && <p className="px-2 pt-2 text-[11px] text-slate-400">Land-velocity numbers fill in after the next market refresh (daily, or hit 🔄 Refresh on Market Finder).</p>}
       </div>
     </details>
   );

@@ -268,7 +268,11 @@ export default async function MarketsPage() {
       for (const f of seen) {
         if (!pullByFips[f] || b.at > pullByFips[f]) pullByFips[f] = b.at;
         (zipsByFips[f] ??= new Set<string>());
-        for (const z of (b.zips || [])) zipsByFips[f].add(z);
+        // Safety net for already-uploaded batches whose ZIPs were captured from the owner MAILING column:
+        // we operate FL-only, so a pulled PROPERTY zip is always 32xxx–34xxx. Drop anything else (out-of-
+        // state owner zips) so coverage shows only ZIPs we actually pulled (Jon 2026-11-30). New uploads
+        // already capture the property zip, so this is just belt-and-suspenders.
+        for (const z of (b.zips || [])) if (/^3[234]\d{3}$/.test(z)) zipsByFips[f].add(z);
       }
     }
     for (const [fips, at] of Object.entries(pullByFips)) {
