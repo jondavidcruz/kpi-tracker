@@ -10,8 +10,9 @@ import { type PnlMonth, type PnlAssumptions, type PnlSummary, SHEET_URL } from "
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const MONTH3 = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export default function FinancialHealth({ pnl, summary, assume, saved, asOf }: {
+export default function FinancialHealth({ pnl, summary, assume, saved, asOf, enteredCash, projectedCash, cashDrift, cashSetAt }: {
   pnl: PnlMonth[]; summary: PnlSummary; assume: PnlAssumptions; saved?: boolean; asOf?: string;
+  enteredCash?: number; projectedCash?: number; cashDrift?: number; cashSetAt?: string;
 }) {
   const s = summary;
   const runwayLabel = s.runwayMonths == null ? "—" : s.runwayMonths >= 24 ? "24+ mo" : `${s.runwayMonths.toFixed(1)} mo`;
@@ -120,6 +121,13 @@ export default function FinancialHealth({ pnl, summary, assume, saved, asOf }: {
         </label>
         <button className="rounded-lg bg-brand-navy px-5 py-2 text-sm font-semibold text-white hover:bg-brand-navy-700">💾 Save</button>
         <span className="text-[11px] text-slate-400">Cash on hand drives <b>runway</b>; avg fee drives <b>deals-to-close</b>. The sheet drives everything else.</span>
+        {cashSetAt && typeof projectedCash === "number" && (
+          <div className="w-full rounded-lg bg-slate-50 px-3 py-2 text-[12px] leading-relaxed text-slate-600 ring-1 ring-slate-200">
+            💵 You set <b className="tabular-nums">{usd(enteredCash ?? 0)}</b> on {new Date(cashSetAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Since then the business has netted{" "}
+            <b className={`tabular-nums ${(cashDrift ?? 0) < 0 ? "text-rose-600" : "text-emerald-600"}`}>{(cashDrift ?? 0) < 0 ? "−" : "+"}{usd(Math.abs(cashDrift ?? 0))}</b>{" "}
+            → <b className="tabular-nums text-slate-800">projected cash today {usd(projectedCash)}</b> <span className="text-slate-400">(runway uses this — it drains by the run cost each month and bumps up when a deal closes).</span>
+          </div>
+        )}
       </form>
     </Card>
   );

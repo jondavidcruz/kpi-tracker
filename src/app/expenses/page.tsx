@@ -38,8 +38,16 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   const year = pnlStore?.year ?? new Date().getUTCFullYear();
 
   let assume: PnlAssumptions = { ...DEFAULT_ASSUMPTIONS };
-  try { if (runwayRow?.description) { const a = JSON.parse(runwayRow.description); assume = { cashOnHand: Number(a.cashOnHand) || 0, avgFee: Number(a.avgFee) || 10000, profitTarget: Number(a.profitTarget) || 0 }; } } catch { /* defaults */ }
-  const pnlSummary = summarize(assume, pnlRows);
+  let cashSetAt = "";
+  try { if (runwayRow?.description) { const a = JSON.parse(runwayRow.description); assume = { cashOnHand: Number(a.cashOnHand) || 0, avgFee: Number(a.avgFee) || 10000, profitTarget: Number(a.profitTarget) || 0 }; cashSetAt = typeof a.at === "string" ? a.at : ""; } } catch { /* defaults */ }
+  // 💵 Cash on hand DRIFTS with the business (Jon 2026-11-30): from the month it was entered, each
+  // CLOSED month's net profit changes the real balance — a loss month drains it by the run cost, and a
+  // closed deal bumps it back up. So cash & runway age on their own, no manual update needed.
+  const cashAsOfMonth = (cashSetAt || pnlStore?.asOf || "").slice(0, 7);
+  const cashDrift = cashAsOfMonth ? pnlRows.filter((m) => m.expenses > 0 && m.month > cashAsOfMonth).reduce((acc, m) => acc + (m.revenue - m.expenses), 0) : 0;
+  const projectedCash = Math.max(0, assume.cashOnHand + cashDrift);
+  const effAssume: PnlAssumptions = { ...assume, cashOnHand: projectedCash };
+  const pnlSummary = summarize(effAssume, pnlRows);
 
   let overrides: PnlOverrides = {};
   try { if (ovRow?.description) overrides = JSON.parse(ovRow.description) as PnlOverrides; } catch { overrides = {}; }
@@ -115,10 +123,10 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
       />
 
       {/* 📗 Financial Health cockpit — burn / runway / cost-to-run / close-target */}
-      <FinancialHealth pnl={pnlRows} summary={pnlSummary} assume={assume} saved={sp.saved === "runway"} asOf={pnlStore?.asOf} />
+      <FinancialHealth pnl={pnlRows} summary={pnlSummary} assume={assume} saved={sp.saved === "runway"} asOf={pnlStore?.asOf} enteredCash={assume.cashOnHand} projectedCash={projectedCash} cashDrift={cashDrift} cashSetAt={cashSetAt} />
 
       {/* 🧾 Current Stack — editable, go-forward true cost (per-person payroll + cut simulator) */}
-      <CurrentStack initial={stackStore} peopleSeed={peopleSeed} monthSeed={monthSeed} canEdit={isOwner(me)} trailingBurn={pnlSummary.burnRate} cash={assume.cashOnHand} avgFee={assume.avgFee} />
+      <CurrentStack initial={stackStore} peopleSeed={peopleSeed} monthSeed={monthSeed} canEdit={isOwner(me)} trailingBurn={pnlSummary.burnRate} cash={projectedCash} avgFee={assume.avgFee} />
 
       {isOwner(me) && <PnlLoader />}
 
