@@ -237,7 +237,7 @@ export default async function MarketsPage() {
 
   // Pull coverage keyed by county FIPS — only for markets we actually track (target list), so the
   // workbench badge never falsely claims "never pulled" for a county we have no record of.
-  const coverageByFips: Record<string, { status: "never" | "clear" | "cooldown"; cooldownLeft: number; lastPull: string | null; pulls90d: number; totalCount: number }> = {};
+  const coverageByFips: Record<string, { status: "never" | "clear" | "cooldown"; cooldownLeft: number; lastPull: string | null; pulls90d: number; totalCount: number; partial?: boolean; zips?: string[] }> = {};
   // 📊 Per-area pipeline results (leads/deals/wealth) so the workbench can give a "proven vs dead
   // ground" verdict — don't re-pull areas that produced nothing (Jon 2026-11-11).
   const viewById = new Map(views.map((v) => [v.m.id, v]));
@@ -260,18 +260,27 @@ export default async function MarketsPage() {
       for (const [fips, [clat, clng]] of centroids) { const d = (lat - clat) ** 2 + (lng - clng) ** 2; if (d < bd) { bd = d; best = fips; } }
       return bd < 1.2 ? best : null; // ~1° guard so a stray pin can't mis-tag a far county
     };
-    const pullByFips: Record<string, string> = {}; // fips → most-recent upload date covering it
+    const pullByFips: Record<string, string> = {};       // fips → most-recent upload date covering it
+    const zipsByFips: Record<string, Set<string>> = {};   // fips → the ZIPs we ACTUALLY pulled in it
     for (const b of pullLists) {
       const seen = new Set<string>();
       for (const [lat, lng] of (b.pts || []).slice(0, 120)) { const f = nearestFips(lat, lng); if (f) seen.add(f); }
-      for (const f of seen) if (!pullByFips[f] || b.at > pullByFips[f]) pullByFips[f] = b.at;
+      for (const f of seen) {
+        if (!pullByFips[f] || b.at > pullByFips[f]) pullByFips[f] = b.at;
+        (zipsByFips[f] ??= new Set<string>());
+        for (const z of (b.zips || [])) zipsByFips[f].add(z);
+      }
     }
     for (const [fips, at] of Object.entries(pullByFips)) {
       const days = Math.floor((Date.now() - (Date.parse(`${at}T00:00:00Z`) || Date.now())) / 86_400_000);
       const cur = coverageByFips[fips];
       // Only fill/upgrade coverage — never downgrade a more-recent manual pull.
       if (!cur || cur.status === "never" || (cur.lastPull && at > cur.lastPull) || !cur.lastPull) {
-        coverageByFips[fips] = { status: days < 90 ? "cooldown" : "clear", cooldownLeft: Math.max(0, 90 - days), lastPull: at, pulls90d: cur?.pulls90d ?? 1, totalCount: cur?.totalCount ?? 0 };
+        // An uploaded pull list is ZIP/enclave-targeted — it NEVER covers a whole county (Jon 2026-11-30:
+        // "only show cooldown on the areas we actually pulled, not the county"). So mark it PARTIAL and
+        // carry the exact pulled ZIPs; the rest of the county (e.g. Marco 34145 vs GGE 34117/34120) stays open.
+        const zips = [...(zipsByFips[fips] ?? new Set<string>())].sort();
+        coverageByFips[fips] = { status: days < 90 ? "cooldown" : "clear", cooldownLeft: Math.max(0, 90 - days), lastPull: at, pulls90d: cur?.pulls90d ?? 1, totalCount: cur?.totalCount ?? 0, partial: zips.length > 0, zips };
       }
     }
   }
@@ -300,16 +309,24 @@ export default async function MarketsPage() {
   for (const c of (scanStore.counties ?? [])) {
     const { ring, residual } = bidRentSignals(c);
     const buyers = buyersByFips[c.fips] ?? 0;
-    const cov = coverageByFips[c.fips]?.status ?? "never";
-    const testMarket = ring >= 35 && buyers > 0 && cov !== "cooldown" && (newMarketByFips[c.fips] || cov === "never");
+    const cvf = coverageByFips[c.fips];
+    const cov = cvf?.status ?? "never";
+    const fullCooldown = cov === "cooldown" && !cvf?.partial; // partial = only a few ZIPs tapped → county still open
+    const testMarket = ring >= 35 && buyers > 0 && !fullCooldown && (newMarketByFips[c.fips] || cov === "never" || !!cvf?.partial);
     bidByFips[c.fips] = { ring, residual, testMarket };
   }
   const scanPointsRanked = scanPoints.map((p) => ({ ...p, buyers: buyersByFips[p.fips] ?? 0, ...(bidByFips[p.fips] ?? { ring: 0, residual: null, testMarket: false }) }));
 
   // 📋 PULL PRIORITY (Jon 2026-11-11: "make it easier to plan which market to pull"). One ranked
   // answer to "where next?" = land velocity + growth + buyers-waiting + conversion-ring + clear coverage.
+  // 🌴 GGE-pattern markets we PIN to the board even when the county-level scan tier is low — these are
+  // enclave plays (buildable upland inside overlooked acreage) that the county aggregate under-rates
+  // (Jon 2026-11-30: "add our pull markets to the board"). Collier = GGE itself, Flagler = Daytona
+  // North / "Mondex" (32110), Charlotte = Charlotte Ranchettes / Prairie Creek (33982). Land / new-con
+  // numbers fill in on the next Market Finder refresh (free counts).
+  const GGE_PINNED = new Set(["12021", "12035", "12015"]);
   const pullPriority = (scanStore.counties ?? [])
-    .filter((c) => c.tier === "target" || c.tier === "watch")
+    .filter((c) => c.tier === "target" || c.tier === "watch" || GGE_PINNED.has(c.fips))
     .map((c) => {
       const buyers = buyersByFips[c.fips] ?? 0;
       const cov = coverageByFips[c.fips];
@@ -332,7 +349,9 @@ export default async function MarketsPage() {
       const saturated = inv > 10000;
       if (saturated) pr -= 26;                                  // mega-metro everyone works → sink it
       else if (inv > 5000) pr -= 12;                            // large market → down-weight
-      if (cov?.status === "cooldown") pr -= 15;                 // recently pulled → wait
+      // FULL county cooldown → wait. PARTIAL (only a handful of ZIPs pulled) → the rest of the county is
+      // still open, so only a light hold-back, not the full penalty (Jon 2026-11-30).
+      if (cov?.status === "cooldown") pr -= cov.partial ? 4 : 15;
       else pr += 4;                                             // clear / never pulled → good to go
       // 🌴 GGE PATTERN (Jon 2026-11-20) — the Cruz×Duong play that made Jon a millionaire, now our
       // #1 thesis ABOVE waterfront: overlooked, builder-wanted ACREAGE with lots of out-of-state
@@ -344,8 +363,8 @@ export default async function MarketsPage() {
       const builderDemand = Math.min(1, newCon90v / 120);      // new-con volume → 0..1 (builders building = lot demand)
       const ggeFit = builderDemand * Math.max(0, Math.min(1, absentee)) * (saturated ? 0.3 : 1);
       pr += Math.round(ggeFit * 24);                           // up to +24 — tops the (now-trimmed) wealth bonus
-      if (c.fips === "12021") pr += 20;                        // Collier / Golden Gate Estates — the proven market, pinned
-      const gge = c.fips === "12021" || ggeFit >= 0.35;        // flag the GGE-pattern markets
+      if (GGE_PINNED.has(c.fips)) pr += 20;                    // pinned GGE-pattern markets (Collier / Flagler / Charlotte)
+      const gge = GGE_PINNED.has(c.fips) || ggeFit >= 0.35;    // flag the GGE-pattern markets
       return {
         fips: c.fips, name: c.name.replace(/ County$/, ""), state: c.state, tier: c.tier as "target" | "watch",
         land30: t?.landSold.d30 ?? 0, land90, land180: t?.landSold.d180 ?? 0,
@@ -354,9 +373,14 @@ export default async function MarketsPage() {
         wealth: c.medianSalePrice ?? null, landShare: c.land ? c.land.highShare : null,
         medianBand: t?.medianBand ?? null, medianSold: t?.medianSold ?? null, oosShare, absenteeShare,
         coverage: (cov?.status ?? "never") as "never" | "clear" | "cooldown", cooldownLeft: cov?.cooldownLeft ?? 0,
+        partial: !!cov?.partial, pulledZips: cov?.zips ?? [],
         hasTrends: !!t, gge, priority: Math.max(0, Math.min(100, Math.round(pr))),
       };
     })
+    // 🧹 Hide data-less, low-value WATCH markets — rural counties with NO land/new-con signal and a
+    // bottom-band priority are just noise on the board (Jon 2026-11-30: "eyesore… nothing to pull" —
+    // e.g. Leon, Levy, Wakulla). GGE-pattern + Target markets are always kept.
+    .filter((r) => r.gge || r.tier === "target" || r.hasTrends || r.priority >= 35)
     // 🌴 GGE-pattern markets ALWAYS rank first (our #1 thesis, above waterfront), then 🟢 Target,
     // then 🟠 Watch — each group by priority.
     .sort((a, b) => { const rk = (x: { gge: boolean; tier: string }) => (x.gge ? 0 : x.tier === "target" ? 1 : 2); const ra = rk(a), rb = rk(b); return ra === rb ? b.priority - a.priority : ra - rb; })

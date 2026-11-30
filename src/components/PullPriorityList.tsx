@@ -9,13 +9,44 @@ type Row = {
   ring: number; residual: number | null; testMarket: boolean; saturated?: boolean;
   wealth: number | null; landShare: number | null;
   medianBand?: string | null; medianSold?: number | null; oosShare?: number | null; absenteeShare?: number | null;
-  coverage: "never" | "clear" | "cooldown"; cooldownLeft: number; hasTrends: boolean; gge: boolean; priority: number;
+  coverage: "never" | "clear" | "cooldown"; cooldownLeft: number; partial?: boolean; pulledZips?: string[]; hasTrends: boolean; gge: boolean; priority: number;
 };
 
 function covChip(c: Row) {
-  if (c.coverage === "cooldown") return <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">🕒 cooldown {c.cooldownLeft}d</span>;
+  if (c.coverage === "cooldown") {
+    // PARTIAL = we only pulled a few ZIPs in this county, not the whole thing — show exactly which ZIPs
+    // are on cooldown so the rest of the county reads as still-open (Jon 2026-11-30).
+    if (c.partial && c.pulledZips && c.pulledZips.length) {
+      const shown = c.pulledZips.slice(0, 3).join(", ");
+      const more = c.pulledZips.length > 3 ? ` +${c.pulledZips.length - 3}` : "";
+      return <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-200" title={`Only these ZIPs were pulled (cooldown ${c.cooldownLeft}d): ${c.pulledZips.join(", ")}. The rest of the county is still open to pull.`}>🕒 part · {shown}{more}</span>;
+    }
+    return <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">🕒 cooldown {c.cooldownLeft}d</span>;
+  }
   if (c.coverage === "clear") return <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">✅ clear to pull</span>;
   return <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">🆕 never pulled</span>;
+}
+
+// 🔁 When is this area clear to PULL AGAIN? Never/clear = now. A full cooldown clears on a date (90-day
+// window). A partial pull = the rest of the county is open NOW; only the handful of pulled ZIPs wait
+// (Jon 2026-11-30: "tell us when we should re-poll the list again").
+function repollCell(c: Row) {
+  if (c.coverage === "never" || c.coverage === "clear") {
+    return <span className="text-[11px] font-bold text-emerald-700" title="Clear to pull now.">✅ pull now</span>;
+  }
+  const date = new Date(Date.now() + c.cooldownLeft * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (c.partial) {
+    return (
+      <span className="text-[11px] font-semibold text-emerald-700" title={`The rest of ${c.name} is open to pull now — only the already-pulled ZIPs (${(c.pulledZips || []).join(", ")}) wait until ${date} (${c.cooldownLeft}d).`}>
+        ✅ now <span className="font-normal text-slate-400">· ZIPs {date}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="text-[11px] font-bold text-amber-700" title={`Re-pull after the 90-day cooldown: ${date} (${c.cooldownLeft} days).`}>
+      📅 {date} <span className="font-normal text-amber-400">({c.cooldownLeft}d)</span>
+    </span>
+  );
 }
 
 export default function PullPriorityList({ rows }: { rows: Row[] }) {
@@ -44,7 +75,8 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
               <th className="px-2 py-1.5" title="Area home price (wealth signal) — how affluent the area is. 💎 = $500k+ (wealthy). Not the land price; a proxy for buyer wealth + waterfront desirability.">💎 Wealth</th>
               <th className="px-2 py-1.5" title="Land SALES year-over-year — are more parcels selling than a year ago? Green/+ = market growing, red/− = cooling.">📈 YoY</th>
               <th className="px-2 py-1.5" title="How many of our VETTED buyers' buy-boxes cover this market — i.e. who we could sell the deal to. Pull where land is moving AND buyers are waiting.">💰 Buyers</th>
-              <th className="px-2 py-1.5" title="Whether WE'VE pulled here: ✅ clear to pull · 🆕 never pulled · 🕒 cooldown (pulled recently, wait).">Coverage</th>
+              <th className="px-2 py-1.5" title="Whether WE'VE pulled here: ✅ clear to pull · 🆕 never pulled · 🕒 cooldown (whole area pulled recently) · 🕒 part (only the listed ZIPs were pulled — the rest of the county is still open).">Coverage</th>
+              <th className="px-2 py-1.5" title="When this area is clear to PULL AGAIN (90-day re-pull window). ✅ pull now = go. 📅 date = re-pull after the cooldown clears. Partial = the rest of the county is open now; only the already-pulled ZIPs wait until that date.">🔁 Re-pull</th>
             </tr>
           </thead>
           <tbody>
@@ -94,6 +126,7 @@ export default function PullPriorityList({ rows }: { rows: Row[] }) {
                 </td>
                 <td className="px-2 py-1.5 font-bold" style={{ color: r.buyers > 0 ? "#0d9488" : "#94a3b8" }}>{r.buyers > 0 ? r.buyers : "—"}</td>
                 <td className="px-2 py-1.5">{covChip(r)}</td>
+                <td className="px-2 py-1.5">{repollCell(r)}</td>
               </tr>
             ))}
           </tbody>
