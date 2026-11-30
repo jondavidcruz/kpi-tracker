@@ -136,6 +136,11 @@ export default async function ConversationsPage({ searchParams }: { searchParams
     .sort((a, b) => (Number(b.needsReply) - Number(a.needsReply)) || (b.last.at.getTime() - a.last.at.getTime()))
     .slice(0, 200);
   const unreadCount = contacts.filter((c) => isUnread(c, latestByContact.get(c.id))).length;
+  // ⏳ Oldest seller still waiting on a reply — drives the "needs reply" banner so an unanswered
+  // text can't sit unseen until EOD (Jon 2026-11-30: the team forgets to check texts at end of day).
+  const waitingAts = contacts.map((c) => ({ c, l: latestByContact.get(c.id) })).filter((x) => isUnread(x.c, x.l)).map((x) => x.l!.at);
+  const oldestWaiting = waitingAts.length ? waitingAts.reduce((a, b) => (a < b ? a : b)) : null;
+  const waitWord = dept === "dispo" ? "contact" : "seller";
 
   // selected thread
   const cId = sp.c || threads[0]?.id || "";
@@ -206,6 +211,21 @@ export default async function ConversationsPage({ searchParams }: { searchParams
       </details>
 
       <ConvLive cid={contact && visible ? contact.id : ""} lastAt={lastSmsAt} />
+
+      {/* ⏳ Loud "needs reply" banner — the team was forgetting to check texts at EOD, so an unanswered
+          seller text now shows up front and turns red + pulses once it's been waiting ~a day (Jon 2026-11-30). */}
+      {unreadCount > 0 && !unreadOnly && !q && (() => {
+        const hot = oldestWaiting ? (Date.now() - oldestWaiting.getTime()) / 3_600_000 >= 20 : false; // ≥ ~1 day → red
+        return (
+          <Link prefetch={false} href={`/crm/conversations?who=unread${dept === "dispo" ? "&dept=dispo" : ""}`}
+            className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold shadow-sm ring-1 ${hot ? "animate-pulse bg-red-600 text-white ring-red-700" : "bg-amber-100 text-amber-900 ring-amber-300"}`}>
+            <span className="text-lg">⏳</span>
+            <span>{unreadCount} {waitWord}{unreadCount > 1 ? "s are" : " is"} waiting for a reply{oldestWaiting ? ` · oldest ${timeAgo(oldestWaiting)} ago` : ""} — don&apos;t let it sit until end of day.</span>
+            <span className={`ml-auto shrink-0 rounded-lg px-3 py-1 text-xs ${hot ? "bg-white/20" : "bg-amber-600 text-white"}`}>Reply now →</span>
+          </Link>
+        );
+      })()}
+
       <Card className="overflow-hidden p-0">
         <div className="flex h-[84vh]">
           {/* left: thread list */}
@@ -215,7 +235,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
               <span className="ml-auto flex gap-1 normal-case tracking-normal">
                 <Link prefetch={false} href="/crm/conversations" className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${!mineOnly && !unreadOnly ? "bg-brand-navy text-white" : "bg-slate-100 text-slate-500"}`}>All</Link>
                 {canSeeAll && <Link prefetch={false} href="/crm/conversations?who=me" className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${mineOnly ? "bg-brand-navy text-white" : "bg-slate-100 text-slate-500"}`}>Mine</Link>}
-                <Link prefetch={false} href="/crm/conversations?who=unread" title="Only threads where the seller wrote last" className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${unreadOnly ? "bg-red-600 text-white" : "bg-slate-100 text-slate-500"}`}>Unread{unreadCount ? ` ${unreadCount}` : ""}</Link>
+                <Link prefetch={false} href={`/crm/conversations?who=unread${dept === "dispo" ? "&dept=dispo" : ""}`} title="Only threads where the seller wrote last and no one has replied" className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${unreadOnly ? "bg-red-600 text-white" : unreadCount ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-500"}`}>⏳ Needs reply{unreadCount ? ` ${unreadCount}` : ""}</Link>
               </span>
             </div>
             {/* 🔎 search any seller by name or phone (Jon 2026-10-13) */}
@@ -237,7 +257,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
                 {manager && <button name="op" value="dnc" className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 hover:bg-red-200">🚫 DNC</button>}
               </div>
               {threads.map((t) => (
-                <div key={t.id} className={`flex items-start gap-2 border-b border-slate-100 px-2 py-2.5 hover:bg-white ${t.id === cId ? "bg-white ring-2 ring-inset ring-brand-navy/20" : ""}`}>
+                <div key={t.id} className={`flex items-start gap-2 border-b border-slate-100 px-2 py-2.5 hover:bg-white ${t.needsReply ? "border-l-4 border-l-red-500 bg-red-50/50" : ""} ${t.id === cId ? "bg-white ring-2 ring-inset ring-brand-navy/20" : ""}`}>
                   <input type="checkbox" name="cids" value={t.id} className="mt-2 h-3.5 w-3.5 shrink-0 accent-indigo-600" />
                   <Link prefetch={false} href={`/crm/conversations?c=${t.id}`} className="flex min-w-0 flex-1 items-start gap-2.5">
                     <span className="relative mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-navy/90 text-[11px] font-bold text-white">
@@ -247,7 +267,9 @@ export default async function ConversationsPage({ searchParams }: { searchParams
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-sm font-bold text-slate-800">{titleCase(t.name)}</span>
-                        <span className="shrink-0 text-[10px] text-slate-400">{timeAgo(t.last.at)}</span>
+                        {t.needsReply
+                          ? <span className="shrink-0 rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white" title="Seller wrote last — still waiting on a reply">⏳ {timeAgo(t.last.at)}</span>
+                          : <span className="shrink-0 text-[10px] text-slate-400">{timeAgo(t.last.at)}</span>}
                       </span>
                       <span className="block truncate text-xs text-slate-500">{(() => { const b = stripHtml(t.last.body).replace(/^[⬅➡️️\s]*(Seller|Us):\s*/u, ""); return <>{rowIcon(t.last.kind, b)} {b}</>; })()}</span>
                     </span>
