@@ -5,7 +5,7 @@ import { rollupResearchKpis } from "@/lib/research-kpis";
 import { getSettings } from "@/lib/data";
 import { todayStr } from "@/lib/date";
 import { db } from "@/lib/db";
-import { buildBackup } from "@/lib/backup";
+import { buildBackup, readBackupRecipients } from "@/lib/backup";
 import { reportWeek, missingReporters } from "@/lib/stoplight";
 import { APP_URL } from "@/lib/site";
 import { sendEmailWithAttachment, sendTeamChat, sendEmailTo, sendTimecardChat, postChatWebhook } from "@/lib/notify";
@@ -4218,8 +4218,12 @@ export async function GET(request: Request) {
     const settings = await getSettings();
     const today = date ?? todayStr(settings.orgTimezone);
     const backup = await buildBackup();
+    // Owner-set recipient list wins (Admin → Data & security); empty falls back to
+    // every active admin's email. Keeps backups off personal inboxes without ever
+    // touching a login email.
+    const override = await readBackupRecipients();
     const admins = await db.user.findMany({ where: { active: true, role: "admin" }, select: { email: true } });
-    const to = admins.map((a) => a.email).filter(Boolean);
+    const to = override.length ? override : admins.map((a) => a.email).filter(Boolean);
     const content = Buffer.from(JSON.stringify(backup), "utf8").toString("base64");
     const emailed = to.length
       ? await sendEmailWithAttachment(

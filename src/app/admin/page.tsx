@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { createKpi, saveKpi, saveSettings, saveUser, deleteUser, setTeamPassword, setMyPassword, savePayrollSettings, createTeamLogin, revokeTeamAccess, toggleOffboardingTask, installLandKpis, installLeadsGeneratedKpi } from "@/app/actions";
+import { createKpi, saveKpi, saveSettings, saveUser, deleteUser, setTeamPassword, setMyPassword, savePayrollSettings, createTeamLogin, revokeTeamAccess, toggleOffboardingTask, installLandKpis, installLeadsGeneratedKpi, saveBackupRecipients } from "@/app/actions";
+import { readBackupRecipients } from "@/lib/backup";
 import { adminConfigured } from "@/lib/supabase/admin";
 import { getAllUsers, getKpis, getSettings } from "@/lib/data";
 import { db } from "@/lib/db";
@@ -62,6 +63,7 @@ export default async function AdminPage({
   const canDelete = isAdmin(me);
 
   const owner = isAdmin(me);
+  const backupTo = owner ? (await readBackupRecipients()).join(", ") : "";
   // 🩺 live integration pings (Jon 2026-10-08: "show if the connection is
   // HEALTHY, not just that a key exists") — cheap/free endpoints only, 2.5s cap.
   const pings: Record<string, "ok" | "fail"> = {};
@@ -524,8 +526,16 @@ export default async function AdminPage({
               <a href="/api/backup" className="rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy-700">⬇️ Download full backup (JSON)</a>
               <span className="text-xs text-slate-500">A complete export of every table — download anytime.</span>
             </div>
+            <form action={saveBackupRecipients} className="mt-4 flex flex-wrap items-end gap-2 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+              <label className="flex-1 min-w-[240px] text-sm">
+                <span className="block text-xs font-bold text-slate-500">📧 Nightly backup goes to</span>
+                <input name="emails" defaultValue={backupTo} placeholder="jon@freedom-offers.com" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                <span className="mt-1 block text-[11px] text-slate-400">Comma-separated. These inboxes get the nightly export (it contains sensitive data — keep it to the business inbox). Leave blank to fall back to every admin. This is separate from logins — changing it can&apos;t lock anyone out.</span>
+              </label>
+              <button className="rounded-lg bg-brand-navy px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy-700">Save recipient</button>
+            </form>
             <ul className="mt-4 space-y-2 text-sm text-slate-600">
-              <li>📧 <strong>Nightly off-site backup:</strong> a full JSON export is emailed to you automatically every morning (≈9am UTC) — keep those emails as your rolling copies.</li>
+              <li>📧 <strong>Nightly off-site backup:</strong> a full JSON export is emailed to {backupTo || "every admin"} automatically every morning (≈9am UTC) — keep those emails as your rolling copies.</li>
               <li>⏱️ <strong>Real-time backup (primary):</strong> turn on Supabase <strong>Point-in-Time Recovery</strong> for continuous, restore-to-any-second backups → Supabase dashboard → <em>Database → Backups → enable PITR</em>. (Daily automated backups are already on with the Pro plan.)</li>
               <li>🔒 <strong>Invite-only signups:</strong> the app already blocks anyone without an account you created — but to fully lock the door, disable public sign-ups in Supabase → <em>Authentication → Sign In / Providers → Email → turn OFF “Allow new users to sign up.”</em> After that, accounts exist <strong>only</strong> when you create them above.</li>
               <li>🚪 <strong>Offboarding:</strong> when someone leaves, hit <strong>Revoke access</strong> on their card under People — it deactivates them <em>and</em> bans their login so a saved password or open session can&apos;t get back in.</li>

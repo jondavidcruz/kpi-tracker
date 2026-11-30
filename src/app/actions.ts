@@ -192,6 +192,16 @@ export async function applyDeptAccessAction(formData: FormData) {
   redirect(`/admin/access-preview?as=${userId}&saved=${dept}`);
 }
 
+/** Owner-only: set who receives the nightly backup email (comma-separated).
+ *  Stored in a Resource, independent of login emails. Empty = all active admins. */
+export async function saveBackupRecipients(formData: FormData) {
+  const me = await getCurrentUser();
+  if (!isOwner(me)) return;
+  const { writeBackupRecipients } = await import("@/lib/backup");
+  await writeBackupRecipients(String(formData.get("emails") ?? ""));
+  revalidatePath("/admin");
+}
+
 /** Save (or clear) the rep's own Gemini API key for call transcription (BYOK), so
  *  their uploads run on their quota instead of the shared key. */
 export async function saveGeminiKey(formData: FormData) {
