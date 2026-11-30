@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // and whether any live line is wired to the War Room browser-dialer connection — the
 // real reason a call can "connect but drop" is the caller ID not being on that line.
 async function diag() {
-  const { live, porting, unknownToApi } = await partitionNumbers();
+  const { live, porting, unknownToApi } = await partitionNumbers(true); // watchdog = live, bypass the send-path cache
   let warRoomConn = "";
   try {
     const row = await db.resource.findFirst({ where: { category: "__telnyx_webrtc__" } });

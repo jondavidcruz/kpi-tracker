@@ -62,7 +62,7 @@ export async function runCommsBattery(): Promise<CommsSnapshot> {
   const at = new Date().toISOString();
   const [reachable, parts, caller, tenDlc, resend, cfg] = await Promise.all([
     telnyxReachable(),
-    partitionNumbers(),
+    partitionNumbers(true), // watchdog = live, bypass the send-path cache
     pickWorkingCallerId(process.env.TELNYX_CALLER_ID),
     telnyx10dlcActive(),
     resendVerified(),

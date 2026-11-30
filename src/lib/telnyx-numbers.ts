@@ -48,24 +48,44 @@ export async function portingDigitsNow(todayIso?: string): Promise<Set<string>> 
   return new Set(list.filter((e) => !e.until || today <= e.until).map((e) => digits(e.number)));
 }
 
-export type TelnyxNumber = { number: string; status: string; connection: string; msgProfile: boolean };
+export type TelnyxNumber = { number: string; status: string; connection: string; connectionId?: string; msgProfile: boolean };
 
-/** Every number on the Telnyx account, live from the API. Empty on any failure. */
-export async function listTelnyxNumbers(): Promise<TelnyxNumber[]> {
+const NUMCACHE_CAT = "__telnyx_numbers_cache__";
+const NUMCACHE_TTL = 10 * 60_000; // 10 min — the account's numbers change only on a port (rare), so
+// sending a text shouldn't pay a live Telnyx round-trip every time (Jon 2026-11-30: cut send ~7s → <5s).
+
+async function readNumCache(): Promise<TelnyxNumber[] | null> {
+  try { const row = await db.resource.findFirst({ where: { category: NUMCACHE_CAT } }); if (row?.description) { const d = JSON.parse(row.description); if (Array.isArray(d.nums)) return d.nums as TelnyxNumber[]; } } catch { /* ignore */ }
+  return null;
+}
+
+/** Every number on the Telnyx account. Cached 10 min (DB) so the hot paths — sending a text, picking a
+ *  caller ID — don't hit the Telnyx API each time. `force` refetches live (for the comms-health watchdog). */
+export async function listTelnyxNumbers(force = false): Promise<TelnyxNumber[]> {
   if (!process.env.TELNYX_API_KEY) return [];
+  if (!force) {
+    try { const row = await db.resource.findFirst({ where: { category: NUMCACHE_CAT } }); if (row?.description) { const d = JSON.parse(row.description); if (d.at && Date.now() - Date.parse(d.at) < NUMCACHE_TTL && Array.isArray(d.nums)) return d.nums as TelnyxNumber[]; } } catch { /* refetch */ }
+  }
   try {
     const res = await fetch("https://api.telnyx.com/v2/phone_numbers?page[size]=250", {
       headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY}` }, cache: "no-store", signal: AbortSignal.timeout(8000),
     });
-    const body = (await res.json()) as { data?: Array<{ phone_number?: string; connection_name?: string; messaging_profile_id?: string | null; status?: string }> };
-    return (body.data ?? []).map((n) => ({ number: n.phone_number ?? "", status: n.status ?? "?", connection: n.connection_name ?? "—", msgProfile: Boolean(n.messaging_profile_id) })).filter((n) => n.number);
-  } catch { return []; }
+    const body = (await res.json()) as { data?: Array<{ phone_number?: string; connection_name?: string; connection_id?: string; messaging_profile_id?: string | null; status?: string }> };
+    const nums = (body.data ?? []).map((n) => ({ number: n.phone_number ?? "", status: n.status ?? "?", connection: n.connection_name ?? "—", connectionId: String(n.connection_id ?? ""), msgProfile: Boolean(n.messaging_profile_id) })).filter((n) => n.number);
+    try {
+      const row = await db.resource.findFirst({ where: { category: NUMCACHE_CAT } });
+      const description = JSON.stringify({ at: new Date().toISOString(), nums });
+      if (row) await db.resource.update({ where: { id: row.id }, data: { description } });
+      else await db.resource.create({ data: { title: "telnyx-numbers-cache", category: NUMCACHE_CAT, url: "", description } });
+    } catch { /* cache write best-effort */ }
+    return nums;
+  } catch { return (await readNumCache()) ?? []; } // on failure, fall back to the last good cache
 }
 
 /** Numbers you can actually call/text from RIGHT NOW: active on Telnyx and not
  *  mid-port. `porting` lists the ones held back so the UI can show them apart. */
-export async function partitionNumbers(): Promise<{ live: TelnyxNumber[]; porting: TelnyxNumber[]; unknownToApi: string[] }> {
-  const [all, excluded] = await Promise.all([listTelnyxNumbers(), portingDigitsNow()]);
+export async function partitionNumbers(force = false): Promise<{ live: TelnyxNumber[]; porting: TelnyxNumber[]; unknownToApi: string[] }> {
+  const [all, excluded] = await Promise.all([listTelnyxNumbers(force), portingDigitsNow()]);
   const live: TelnyxNumber[] = [];
   const porting: TelnyxNumber[] = [];
   const seen = new Set<string>();

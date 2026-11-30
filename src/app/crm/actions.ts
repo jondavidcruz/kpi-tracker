@@ -923,9 +923,9 @@ export async function sendCrmSmsAction(formData: FormData): Promise<void> {
       const cfgRow = await db.resource.findFirst({ where: { category: "__telnyx_webrtc__" } });
       const cfg = (cfgRow?.description ? JSON.parse(cfgRow.description) : {}) as { connId?: string; ccAppId?: string };
       const ours = new Set([cfg.connId, cfg.ccAppId].filter(Boolean));
-      const res = await fetch("https://api.telnyx.com/v2/phone_numbers?page[size]=250", { headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY}` }, cache: "no-store" });
-      const body = (await res.json()) as { data?: Array<{ phone_number?: string; connection_id?: string }> };
-      if ((body.data ?? []).some((n) => n.phone_number === reqFrom && ours.has(String(n.connection_id ?? "")))) from = reqFrom;
+      const { listTelnyxNumbers } = await import("@/lib/telnyx-numbers");
+      const nums = await listTelnyxNumbers(); // cached (10 min) — no live Telnyx round-trip on every send
+      if (nums.some((n) => n.number === reqFrom && ours.has(String(n.connectionId ?? "")))) from = reqFrom;
     } catch { /* fall back to the default line */ }
   }
   // 📞 never text from a number that isn't live on Telnyx right now — a mid-port
