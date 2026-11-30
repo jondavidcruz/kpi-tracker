@@ -46,6 +46,17 @@ export default function CurrentStack({ initial, peopleSeed, monthSeed, canEdit, 
   function del(id: string) { setItems((prev) => prev.filter((it) => it.id !== id)); setCut((c) => { const n = new Set(c); n.delete(id); return n; }); }
   function add(cat: PnlCat) { setItems((prev) => [...prev, { id: newId(), cat, label: "", amount: 0 }]); }
   function toggleCut(id: string) { setCut((c) => { const n = new Set(c); n.has(id) ? n.delete(id) : n.add(id); return n; }); }
+  // 🗓 Annual subs (Jon 2026-11-30): enter the yearly price; we store the monthly-equivalent (annual÷12)
+  // so the run-rate stays right, and remember it's billed once a year.
+  function setPrice(it: StackItem, raw: string) {
+    const v = Number(raw.replace(/[^0-9.]/g, "")) || 0;
+    if (it.billing === "annual") patch(it.id, { annual: v, amount: Math.round((v / 12) * 100) / 100 });
+    else patch(it.id, { amount: v });
+  }
+  function setBilling(it: StackItem, b: string) {
+    if (b === "annual") { const annual = it.annual || (Number(it.amount) || 0) * 12; patch(it.id, { billing: "annual", annual, amount: Math.round((annual / 12) * 100) / 100 }); }
+    else patch(it.id, { billing: undefined, annual: undefined, amount: it.annual ? Math.round((it.annual / 12) * 100) / 100 : it.amount });
+  }
 
   function seed() {
     const next: StackItem[] = [];
@@ -181,7 +192,11 @@ export default function CurrentStack({ initial, peopleSeed, monthSeed, canEdit, 
                             <input value={it.label} onChange={(e) => patch(it.id, { label: e.target.value })} placeholder="name…" className="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1 text-[13px] text-slate-700" />
                             <label className={`flex items-center gap-1 text-[10px] ${it.person ? "font-bold text-indigo-600" : "text-slate-400"}`} title="Is this a team member?"><input type="checkbox" checked={!!it.person} onChange={(e) => patch(it.id, { person: e.target.checked })} />👤</label>
                             <label className={`flex items-center gap-1 text-[10px] ${it.paused ? "font-bold text-sky-600" : "text-slate-400"}`} title="Paused (maternity / leave) — excluded from cost"><input type="checkbox" checked={!!it.paused} onChange={(e) => patch(it.id, { paused: e.target.checked })} />🍼</label>
-                            <div className="flex items-center rounded border border-slate-200 bg-white"><span className="pl-1.5 text-[11px] text-slate-400">$</span><input value={it.amount || ""} onChange={(e) => patch(it.id, { amount: Number(e.target.value.replace(/[^0-9.]/g, "")) || 0 })} inputMode="decimal" className="w-20 bg-transparent px-1 py-1 text-right text-[13px] font-bold tabular-nums focus:outline-none" /></div>
+                            <select value={it.billing === "annual" ? "annual" : "monthly"} onChange={(e) => setBilling(it, e.target.value)} title="Billing period" className="rounded border border-slate-200 bg-white px-1 py-1 text-[11px] font-semibold text-slate-600">
+                              <option value="monthly">/mo</option>
+                              <option value="annual">/yr</option>
+                            </select>
+                            <div className="flex items-center rounded border border-slate-200 bg-white"><span className="pl-1.5 text-[11px] text-slate-400">$</span><input value={(it.billing === "annual" ? it.annual : it.amount) || ""} onChange={(e) => setPrice(it, e.target.value)} inputMode="decimal" title={it.billing === "annual" ? "Yearly price — divided by 12 for the monthly run-rate" : "Monthly price"} className="w-20 bg-transparent px-1 py-1 text-right text-[13px] font-bold tabular-nums focus:outline-none" /></div>
                             <button onClick={() => del(it.id)} className="rounded px-1.5 py-1 text-[12px] text-slate-300 hover:bg-red-50 hover:text-red-500" title="Delete">🗑</button>
                           </>
                         ) : (
@@ -190,6 +205,7 @@ export default function CurrentStack({ initial, peopleSeed, monthSeed, canEdit, 
                               {it.label || <span className="italic text-slate-300">unnamed</span>}
                               {it.person && <span className="rounded bg-indigo-50 px-1 py-0.5 text-[9px] font-bold text-indigo-500 no-underline">👤</span>}
                               {it.paused && <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[9px] font-bold text-sky-700 no-underline">🍼 PAUSED</span>}
+                              {it.billing === "annual" && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700 no-underline" title={`Billed annually — ${usd2(it.annual ?? it.amount * 12)}/yr, paid once a year`}>🗓 {usd(it.annual ?? it.amount * 12)}/yr</span>}
                               {isCut && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 no-underline">✂️ CUT</span>}
                             </span>
                             <span className={`w-24 text-right text-[13px] font-bold tabular-nums ${it.paused || isCut ? "text-slate-400 line-through" : "text-slate-700"}`}>{usd2(it.amount)}</span>

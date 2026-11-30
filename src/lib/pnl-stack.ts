@@ -13,9 +13,11 @@ export type StackItem = {
   id: string;
   cat: PnlCat;
   label: string;
-  amount: number;    // true current monthly cost
+  amount: number;    // true current MONTHLY cost — for annual subs this is the per-month equivalent (annual ÷ 12)
   person?: boolean;  // a team member (payroll headcount) vs a tool/expense
   paused?: boolean;  // currently not paid (e.g. Viktoriia's maternity) — excluded from run cost
+  billing?: "annual"; // billed yearly/prepaid (Jon 2026-11-30) — `amount` is annual÷12, `annual` is the yearly price
+  annual?: number;    // the yearly price when billing==="annual" (drives display + editing)
   note?: string;
 };
 // A point-in-time snapshot of the true monthly run cost, so Jon can watch it fall month over
@@ -63,6 +65,14 @@ export function cleanStackItems(raw: unknown): StackItem[] {
     const it: StackItem = { id: typeof r?.id === "string" && r.id ? r.id.slice(0, 16) : newId(), cat, label, amount };
     if (r?.person === true) it.person = true;
     if (r?.paused === true) it.paused = true;
+    if (r?.billing === "annual") {
+      // Annual/prepaid sub: store the yearly price and drive `amount` from it (annual ÷ 12) so the
+      // monthly run-rate stays right while the P&L knows it's one yearly payment (Jon 2026-11-30).
+      const annual = Math.max(0, Math.min(120_000_000, Number(r?.annual) || amount * 12));
+      it.billing = "annual";
+      it.annual = Math.round(annual * 100) / 100;
+      it.amount = Math.round((annual / 12) * 100) / 100;
+    }
     if (typeof r?.note === "string" && r.note.trim()) it.note = r.note.trim().slice(0, 120);
     out.push(it);
     if (out.length >= 300) break;
