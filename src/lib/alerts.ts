@@ -64,6 +64,8 @@ function exemptForFocus(kpiKey: string, focus: string | undefined): boolean {
 // they happen (positive), never alerted for "didn't sign one today."
 const ALERT_EXCLUDE = new Set([
   "deals_comped",
+  "buy_boxes_captured", // merged into "Buyers Vetted" (Jon 2026-11-30) — no separate flag
+
   "acq_signed_assignment", "acq_signed_novation", "acq_signed_listing", "acq_signed_creative",
   // Contracts sent + signed are lumpy outcome KPIs — don't nag them daily.
   "acq_contracts_sent", "contracts_sent", "contracts_signed",

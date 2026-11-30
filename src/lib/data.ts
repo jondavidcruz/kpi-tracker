@@ -89,6 +89,12 @@ export async function getAllUsers(): Promise<User[]> {
   return [...(await getAllUsersCached())];
 }
 
+// 🔗 Retired/merged KPIs — still in the DB and still auto-tracked, but hidden from every scorecard
+// because another KPI already captures the same thing (Jon 2026-11-30: "Buy Boxes Captured" is
+// redundant with "Buyers Vetted" — vetting a buyer captures their buy box, so it's one metric, keep
+// Buyers Vetted). Filtered out of getKpis → hidden on entry, dashboard, TV, report, analytics, meeting.
+export const MERGED_KPI_KEYS = new Set<string>(["buy_boxes_captured"]);
+
 // cache() keys on argument identity, so the object filter is flattened to
 // primitives (a sentinel marks "roleKey not given" vs roleKey === "").
 const NO_ROLE = "\u0000none";
@@ -116,7 +122,7 @@ export async function getKpis(filter?: {
     filter?.computed === undefined ? "" : String(filter.computed),
     filter?.roleKey === undefined ? NO_ROLE : filter.roleKey,
   );
-  return [...rows];
+  return rows.filter((k) => !MERGED_KPI_KEYS.has(k.key)); // hide retired/merged KPIs from every scorecard
 }
 
 /** Resolve the goal for a KPI, honoring per-user / per-period Target overrides. */
