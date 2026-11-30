@@ -10,7 +10,7 @@ import { Card, SectionTitle } from "@/components/ui";
 import PresenceBoard from "@/components/PresenceBoard";
 import HolidaysPanel from "@/components/HolidaysPanel";
 import CulturePanel from "@/components/CulturePanel";
-import { upcomingHolidays } from "@/lib/holidays";
+import { upcomingHolidays, upcomingCelebrations } from "@/lib/holidays";
 import TimeClock from "@/components/TimeClock";
 import DstReminder from "@/components/DstReminder";
 import BreakHistory, { type OutageView } from "@/components/BreakHistory";
@@ -47,7 +47,8 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const holidayRow = await db.resource.findFirst({ where: { category: "__holidays__" } }).catch(() => null);
   let holidayOverrides: Record<string, boolean> = {};
   try { holidayOverrides = holidayRow?.description ? JSON.parse(holidayRow.description) : {}; } catch { holidayOverrides = {}; }
-  const holidayRows = upcomingHolidays(today, holidayOverrides, 6);
+  const holidayRows = upcomingHolidays(today, holidayOverrides, 8);
+  const celebrationRows = upcomingCelebrations(today, 6);
 
   // Part-time / irregular members (Ethan) get a focused personal screen: set the
   // days they can work + request time off. No team board.
@@ -748,6 +749,37 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           </div>
           <Card className="p-3">
             <HolidaysPanel holidays={holidayRows} canEdit={manager} />
+          </Card>
+        </section>
+      )}
+
+      {/* 💐 Fun days to remember — shout-outs, never days off (Jon 2026-11-30). Read-only. */}
+      {celebrationRows.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-baseline justify-between">
+            <h3 className="text-sm font-bold text-slate-700">💐 Days to celebrate <span className="ml-1 font-normal text-slate-400">— shout-outs, not days off</span></h3>
+          </div>
+          <Card className="p-3">
+            <div className="space-y-1.5">
+              {celebrationRows.map((h) => {
+                const dte = Math.round((Date.parse(h.date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+                const soon = dte >= 0 && dte <= 14;
+                const d = new Date(h.date + "T00:00:00Z");
+                const wk = d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+                const md = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+                return (
+                  <div key={`${h.key}-${h.date}`} className="flex items-center gap-3 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200">
+                    <span className="text-lg">{h.emoji}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-slate-800">{h.name}{soon && <span className="ml-2 rounded-full bg-pink-100 px-1.5 py-0.5 text-[10px] font-bold text-pink-700">{dte === 0 ? "today" : dte === 1 ? "tomorrow" : `in ${dte}d`}</span>}</div>
+                      <div className="text-[11px] text-slate-400">{wk}, {md} {d.getUTCFullYear()}</div>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-pink-600">🎉 Celebrate</span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-2 px-1 text-[10px] text-slate-400">Fun days to remember — give a shout-out in the Monday meeting or team chat. These are never days off.</p>
           </Card>
         </section>
       )}
