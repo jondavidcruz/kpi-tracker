@@ -141,6 +141,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   const waitingAts = contacts.map((c) => ({ c, l: latestByContact.get(c.id) })).filter((x) => isUnread(x.c, x.l)).map((x) => x.l!.at);
   const oldestWaiting = waitingAts.length ? waitingAts.reduce((a, b) => (a < b ? a : b)) : null;
   const waitWord = dept === "dispo" ? "contact" : "seller";
+  const oldestWaitLabel = oldestWaiting ? (() => { const d = Math.floor((Date.now() - oldestWaiting.getTime()) / 86_400_000); return d >= 1 ? `${d} day${d > 1 ? "s" : ""}` : `${Math.max(1, Math.round((Date.now() - oldestWaiting.getTime()) / 3_600_000))}h`; })() : "";
 
   // selected thread
   const cId = sp.c || threads[0]?.id || "";
@@ -220,7 +221,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
           <Link prefetch={false} href={`/crm/conversations?who=unread${dept === "dispo" ? "&dept=dispo" : ""}`}
             className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold shadow-sm ring-1 ${hot ? "animate-pulse bg-red-600 text-white ring-red-700" : "bg-amber-100 text-amber-900 ring-amber-300"}`}>
             <span className="text-lg">⏳</span>
-            <span>{unreadCount} {waitWord}{unreadCount > 1 ? "s are" : " is"} waiting for a reply{oldestWaiting ? ` · oldest ${timeAgo(oldestWaiting)} ago` : ""} — don&apos;t let it sit until end of day.</span>
+            <span>{unreadCount} {waitWord}{unreadCount > 1 ? "s are" : " is"} waiting for a reply{oldestWaiting ? ` · oldest waiting ${oldestWaitLabel}` : ""} — don&apos;t let it sit until end of day.</span>
             <span className={`ml-auto shrink-0 rounded-lg px-3 py-1 text-xs ${hot ? "bg-white/20" : "bg-amber-600 text-white"}`}>Reply now →</span>
           </Link>
         );
