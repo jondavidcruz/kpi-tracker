@@ -5,25 +5,27 @@ import {
   createCampaign, updateCampaign, deleteCampaign, getCampaign,
   writeCampaignPool, promoteLeadToCrm,
 } from "@/lib/sms-campaigns";
-import type { CampaignSchedule, CampaignStatus } from "@/lib/sms-campaigns-types";
+import type { CampaignSchedule, CampaignStatus, CampaignStep } from "@/lib/sms-campaigns-types";
 
 async function guard(): Promise<{ ok: boolean; name: string }> {
   const me = await getCurrentUser();
   return { ok: isManager(me), name: me?.name || "owner" };
 }
 
-export async function createCampaignAction(input: { name: string; template: string; schedule?: Partial<CampaignSchedule> }) {
+export async function createCampaignAction(input: { name: string; steps: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: Partial<CampaignSchedule> }) {
   const g = await guard();
   if (!g.ok) return { ok: false, error: "no access" };
-  const c = await createCampaign({ name: input.name, template: input.template, schedule: input.schedule, createdBy: g.name });
+  const c = await createCampaign({ name: input.name, steps: input.steps, varyWording: input.varyWording, perNumberCap: input.perNumberCap, schedule: input.schedule, createdBy: g.name });
   revalidatePath("/campaigns");
   return { ok: true, id: c.id };
 }
 
-export async function saveCampaignAction(id: string, patch: { name?: string; template?: string; schedule?: CampaignSchedule }) {
+export async function saveCampaignAction(id: string, patch: { name?: string; steps?: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: CampaignSchedule }) {
   const g = await guard();
   if (!g.ok) return { ok: false, error: "no access" };
-  await updateCampaign(id, patch);
+  // keep legacy `template` in sync with step 0 so old readers still work
+  const extra = patch.steps && patch.steps.length ? { template: patch.steps[0].sms } : {};
+  await updateCampaign(id, { ...patch, ...extra });
   revalidatePath("/campaigns");
   return { ok: true };
 }

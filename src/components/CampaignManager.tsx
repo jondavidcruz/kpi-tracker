@@ -2,7 +2,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Campaign, CampaignLead, CampaignSchedule } from "@/lib/sms-campaigns-types";
+import type { Campaign, CampaignLead, CampaignSchedule, CampaignStep, TextingHealth } from "@/lib/sms-campaigns-types";
+import { campaignSteps } from "@/lib/sms-campaigns-types";
 import {
   createCampaignAction, saveCampaignAction, setCampaignStatusAction, deleteCampaignAction,
   sendNowAction, promoteLeadAction, setCampaignPoolAction,
@@ -15,8 +16,8 @@ const statusTone: Record<string, string> = {
   draft: "bg-slate-100 text-slate-600", scheduled: "bg-blue-100 text-blue-700",
   sending: "bg-amber-100 text-amber-700", paused: "bg-slate-200 text-slate-700", done: "bg-emerald-100 text-emerald-700",
 };
+const pct = (n: number) => `${Math.round(n * 100)}%`;
 
-// ─── minimal CSV parse (client) ───
 function parseCsv(t: string): string[][] {
   const rows: string[][] = []; let row: string[] = []; let cur = ""; let q = false;
   for (let i = 0; i < t.length; i++) {
@@ -31,10 +32,10 @@ function parseCsv(t: string): string[][] {
   return rows.filter((r) => r.some((c) => c.trim()));
 }
 
-export default function CampaignManager({ me, campaigns, selectedId, inbox, pool, smsLines, reps }: {
+export default function CampaignManager({ me, campaigns, selectedId, inbox, pool, smsLines, reps, health }: {
   me: { owner: boolean; name: string };
   campaigns: Campaign[]; selectedId: string; inbox: CampaignLead[];
-  pool: string[]; smsLines: Line[]; reps: string[];
+  pool: string[]; smsLines: Line[]; reps: string[]; health: TextingHealth;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -46,17 +47,17 @@ export default function CampaignManager({ me, campaigns, selectedId, inbox, pool
       <div>
         <h1 className="text-2xl font-black text-slate-800">📣 Text Campaigns</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Mass-text big lead lists on a schedule — <b>completely separate</b> from the Seller CRM. Leads here never
-          become CRM contacts. A reply lands in the campaign inbox; one click <b>Promotes</b> a hot lead into the CRM.
+          Multi-step text blasts on a schedule — <b>separate</b> from the Seller CRM. Rotates across a dedicated number
+          pool, sticks each lead to their number, any reply stops the sequence and lands in the inbox to <b>Promote</b>.
         </p>
       </div>
 
       {msg && <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">{msg}</div>}
 
+      <HealthCard h={health} />
       <PoolCard me={me} pool={pool} smsLines={smsLines} onMsg={setMsg} />
 
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        {/* LEFT: list + create */}
+      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
         <div className="space-y-3">
           <CreateCard onMsg={setMsg} onCreated={(id) => router.push(`/campaigns?c=${id}`)} />
           <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -69,11 +70,12 @@ export default function CampaignManager({ me, campaigns, selectedId, inbox, pool
                     <span className="truncate text-sm font-bold text-slate-800">{c.name}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${statusTone[c.status]}`}>{c.status}</span>
                   </div>
-                  <div className="mt-1 flex gap-3 text-[11px] text-slate-500">
+                  <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-slate-500">
                     <span>{c.stats.total} leads</span>
                     <span className="text-emerald-600">{c.stats.sent} sent</span>
                     <span className="text-blue-600">{c.stats.replied} replies</span>
                     {c.stats.hot > 0 && <span className="font-bold text-rose-600">🔥 {c.stats.hot}</span>}
+                    <span className="text-slate-400">{campaignSteps(c).length}-step</span>
                   </div>
                 </Link>
               ))}
@@ -81,12 +83,46 @@ export default function CampaignManager({ me, campaigns, selectedId, inbox, pool
           </div>
         </div>
 
-        {/* RIGHT: selected campaign */}
         <div className="space-y-4">
           {!sel && <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-400">Select or create a campaign.</div>}
           {sel && <CampaignPanel key={sel.id} c={sel} inbox={inbox} reps={reps} poolReady={pool.length > 0} pending={pending} start={start} onMsg={setMsg} router={router} />}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ───────────────────────── health (DirectREI's numbers table, better) ─────────────────────────
+function HealthCard({ h }: { h: TextingHealth }) {
+  const [open, setOpen] = useState(false);
+  const t = h.totals;
+  const toneClr = { good: "bg-emerald-500", warn: "bg-amber-500", bad: "bg-rose-500" };
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="text-sm font-bold text-slate-800">📊 Texting health</div>
+        <button onClick={() => setOpen((o) => !o)} className="text-[12px] font-semibold text-blue-600">{open ? "Hide numbers" : `Show ${t.liveLines} numbers`}</button>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {([["Numbers", `${t.liveLines}/${t.poolSize}`, "text-slate-800"], ["Sent today", `${t.sentToday}/${t.capToday}`, "text-slate-800"], ["In sequence", t.active, "text-amber-600"], ["Replies", t.replied, "text-blue-600"], ["Reply rate", pct(t.replyRate), "text-blue-600"], ["Delivered", pct(t.deliveredRate), "text-emerald-600"]] as const).map(([k, v, cls]) => (
+          <div key={k} className="rounded-xl border border-slate-100 bg-slate-50 p-2 text-center"><div className={`text-base font-black ${cls}`}>{v}</div><div className="text-[10px] uppercase tracking-wide text-slate-400">{k}</div></div>
+        ))}
+      </div>
+      {t.poolSize === 0 && <div className="mt-2 text-[12px] font-semibold text-amber-700">No numbers in the campaign pool yet — set it below.</div>}
+      {open && (
+        <div className="mt-3 space-y-1">
+          {h.numbers.map((n) => (
+            <div key={n.d10} className="flex items-center gap-2 text-[12px]">
+              <span className="w-32 font-semibold text-slate-800">{fmtPhone(n.d10)}</span>
+              <span className="w-28 truncate text-slate-400">{n.label}</span>
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className={`h-full ${toneClr[n.tone]}`} style={{ width: pct(Math.min(1, n.cap ? n.sentToday / n.cap : 0)) }} /></div>
+              <span className="w-16 text-right tabular-nums text-slate-600">{n.sentToday}/{n.cap}</span>
+              <span className="w-14 text-right text-[10px] font-bold uppercase" style={{ color: n.tone === "good" ? "#059669" : n.tone === "warn" ? "#d97706" : "#e11d48" }}>{n.live ? n.tone : "offline"}</span>
+            </div>
+          ))}
+          <div className="pt-1 text-[11px] text-slate-400">Per-number caps protect each line from a carrier spam flag. Counts reset at 8:00 AM PT (matches Phone Health).</div>
+        </div>
+      )}
     </div>
   );
 }
@@ -97,7 +133,6 @@ function PoolCard({ me, pool, smsLines, onMsg }: { me: { owner: boolean }; pool:
   const [sel, setSel] = useState<Set<string>>(new Set(pool));
   const [saving, startSave] = useTransition();
   const toggle = (d: string) => setSel((s) => { const n = new Set(s); n.has(d) ? n.delete(d) : n.add(d); return n; });
-
   return (
     <div className={`rounded-2xl border p-4 shadow-sm ${pool.length === 0 ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-white"}`}>
       <div className="flex items-center justify-between">
@@ -105,7 +140,7 @@ function PoolCard({ me, pool, smsLines, onMsg }: { me: { owner: boolean }; pool:
           <div className="text-sm font-bold text-slate-800">📟 Campaign number pool {pool.length === 0 && <span className="text-amber-700">— not set yet</span>}</div>
           <div className="text-[12px] text-slate-500">
             {pool.length > 0
-              ? `${pool.length} number${pool.length === 1 ? "" : "s"} reserved for blasts. Seller-CRM conversations never use these, so a blast can't spam-flag a deal line.`
+              ? `Rotates across ${pool.length} number${pool.length === 1 ? "" : "s"} (sticky per lead). Seller-CRM conversations never use these, so a blast can't spam-flag a deal line.`
               : "Pick numbers used ONLY for mass campaigns — sending is blocked until at least one is set (protects your deal numbers)."}
           </div>
         </div>
@@ -115,6 +150,11 @@ function PoolCard({ me, pool, smsLines, onMsg }: { me: { owner: boolean }; pool:
       {open && me.owner && (
         <div className="mt-3">
           {smsLines.length === 0 && <div className="text-[12px] text-slate-500">No live SMS lines found on Telnyx right now.</div>}
+          <div className="mb-2 flex gap-2 text-[11px]">
+            <button onClick={() => setSel(new Set(smsLines.map((l) => l.d10)))} className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-600">Select all</button>
+            <button onClick={() => setSel(new Set())} className="rounded border border-slate-300 px-2 py-1 font-semibold text-slate-600">Clear</button>
+            <span className="self-center text-slate-400">{sel.size} of {smsLines.length} selected</span>
+          </div>
           <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {smsLines.map((l) => (
               <label key={l.d10} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[12px] ${sel.has(l.d10) ? "border-brand-navy bg-slate-50" : "border-slate-200"}`}>
@@ -124,14 +164,32 @@ function PoolCard({ me, pool, smsLines, onMsg }: { me: { owner: boolean }; pool:
               </label>
             ))}
           </div>
-          <button
-            disabled={saving}
-            onClick={() => startSave(async () => { const r = await setCampaignPoolAction([...sel]); onMsg(r.ok ? `✓ Campaign pool saved — ${r.count} number(s).` : (r.error || "save failed")); })}
-            className="mt-3 rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50">
-            {saving ? "Saving…" : `Save pool (${sel.size})`}
-          </button>
+          <button disabled={saving} onClick={() => startSave(async () => { const r = await setCampaignPoolAction([...sel]); onMsg(r.ok ? `✓ Campaign pool saved — ${r.count} number(s).` : (r.error || "save failed")); })} className="mt-3 rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50">{saving ? "Saving…" : `Save pool (${sel.size})`}</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// ───────────────────────── sequence editor (shared) ─────────────────────────
+function SequenceEditor({ steps, onChange }: { steps: CampaignStep[]; onChange: (s: CampaignStep[]) => void }) {
+  const set = (i: number, patch: Partial<CampaignStep>) => onChange(steps.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+  const add = () => onChange([...steps, { sms: "", delayDays: (steps[steps.length - 1]?.delayDays ?? 0) + 3 }]);
+  const remove = (i: number) => onChange(steps.filter((_, idx) => idx !== i));
+  return (
+    <div className="space-y-2">
+      {steps.map((s, i) => (
+        <div key={i} className="rounded-lg border border-slate-200 p-2">
+          <div className="mb-1 flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-600">SMS {i + 1} · {i === 0 ? "sends on enroll (Day 0)" : <>Day <input type="number" min={1} value={s.delayDays} onChange={(e) => set(i, { delayDays: Math.max(1, +e.target.value) })} className="w-14 rounded border border-slate-300 px-1 py-0.5 text-[11px]" /> after enroll</>}</span>
+            {steps.length > 1 && <button onClick={() => remove(i)} className="text-[11px] font-bold text-rose-500">Remove</button>}
+          </div>
+          <textarea value={s.sms} onChange={(e) => set(i, { sms: e.target.value })} rows={2} placeholder={i === 0 ? "Hi {first}, open to a cash offer on {address}?" : "Follow-up message…"} className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm" />
+          <div className="text-[10px] text-slate-400">{s.sms.length}/900{i === 0 ? " · “Reply STOP to opt out.” auto-added" : ""}</div>
+        </div>
+      ))}
+      <button onClick={add} className="rounded-lg border border-slate-300 px-3 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50">+ Add step</button>
+      <div className="text-[11px] text-slate-400">Tokens <code>{"{first}"}</code> <code>{"{name}"}</code> <code>{"{address}"}</code>. Any reply stops the rest. Use <code>{"{Hi|Hey|Hello}"}</code> spintax + Vary wording so no two texts match.</div>
     </div>
   );
 }
@@ -140,7 +198,9 @@ function PoolCard({ me, pool, smsLines, onMsg }: { me: { owner: boolean }; pool:
 function CreateCard({ onMsg, onCreated }: { onMsg: (s: string) => void; onCreated: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [template, setTemplate] = useState("Hi {first}, are you open to a cash offer on {address}? No obligation.");
+  const [steps, setSteps] = useState<CampaignStep[]>([{ sms: "Hi {first}, I buy land nearby and wondered if you'd ever consider selling {address}?", delayDays: 0 }]);
+  const [vary, setVary] = useState(true);
+  const [cap, setCap] = useState(150);
   const [busy, start] = useTransition();
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
@@ -149,10 +209,13 @@ function CreateCard({ onMsg, onCreated }: { onMsg: (s: string) => void; onCreate
       ) : (
         <div className="space-y-2">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Campaign name (e.g. TX Land — Dec)" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <textarea value={template} onChange={(e) => setTemplate(e.target.value)} rows={4} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <div className="text-[11px] text-slate-400">Tokens: <code>{"{first}"}</code> <code>{"{name}"}</code> <code>{"{address}"}</code>. “Reply STOP to opt out.” is auto-added. {template.length}/870</div>
+          <SequenceEditor steps={steps} onChange={setSteps} />
+          <div className="flex flex-wrap items-center gap-3 text-[12px] text-slate-600">
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={vary} onChange={(e) => setVary(e.target.checked)} /> Vary wording</label>
+            <label className="flex items-center gap-1.5">Cap/number/day <input type="number" min={0} value={cap} onChange={(e) => setCap(Math.max(0, +e.target.value))} className="w-16 rounded border border-slate-300 px-2 py-1" /></label>
+          </div>
           <div className="flex gap-2">
-            <button disabled={busy || !name.trim()} onClick={() => start(async () => { const r = await createCampaignAction({ name, template }); if (r.ok && r.id) { onMsg(`✓ Created “${name}”. Now upload leads.`); setOpen(false); setName(""); onCreated(r.id); } else onMsg(r.error || "failed"); })} className="rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "Creating…" : "Create"}</button>
+            <button disabled={busy || !name.trim()} onClick={() => start(async () => { const r = await createCampaignAction({ name, steps, varyWording: vary, perNumberCap: cap }); if (r.ok && r.id) { onMsg(`✓ Created “${name}”. Now upload leads.`); setOpen(false); setName(""); onCreated(r.id); } else onMsg(r.error || "failed"); })} className="rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{busy ? "Creating…" : "Create"}</button>
             <button onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 px-4 py-1.5 text-xs font-bold text-slate-600">Cancel</button>
           </div>
         </div>
@@ -161,12 +224,14 @@ function CreateCard({ onMsg, onCreated }: { onMsg: (s: string) => void; onCreate
   );
 }
 
-// ───────────────────────── selected campaign panel ─────────────────────────
+// ───────────────────────── selected campaign ─────────────────────────
 function CampaignPanel({ c, inbox, reps, poolReady, pending, start, onMsg, router }: {
   c: Campaign; inbox: CampaignLead[]; reps: string[]; poolReady: boolean;
   pending: boolean; start: (fn: () => void) => void; onMsg: (s: string) => void; router: ReturnType<typeof useRouter>;
 }) {
-  const [tpl, setTpl] = useState(c.template);
+  const [steps, setSteps] = useState<CampaignStep[]>(campaignSteps(c));
+  const [vary, setVary] = useState(!!c.varyWording);
+  const [cap, setCap] = useState(c.perNumberCap || 150);
   const [sch, setSch] = useState<CampaignSchedule>(c.schedule);
   const [up, setUp] = useState<{ busy: boolean; done: number; added: number; dupes: number; suppressed: number; invalid: number } | null>(null);
 
@@ -200,29 +265,26 @@ function CampaignPanel({ c, inbox, reps, poolReady, pending, start, onMsg, route
   const S = c.stats;
   return (
     <>
-      {/* header + controls */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2"><h2 className="text-lg font-black text-slate-800">{c.name}</h2><span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusTone[c.status]}`}>{c.status}</span></div>
-            <div className="text-[11px] text-slate-400">Created {new Date(c.createdAt).toLocaleDateString()} by {c.createdBy}</div>
+            <div className="text-[11px] text-slate-400">{campaignSteps(c).length}-step sequence · {c.varyWording ? "varied wording" : "fixed wording"} · created {new Date(c.createdAt).toLocaleDateString()}</div>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {c.status !== "scheduled" && <button disabled={pending} onClick={() => start(async () => { await setCampaignStatusAction(c.id, "scheduled"); onMsg("✓ Scheduled — it'll send in its window."); router.refresh(); })} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Schedule on</button>}
+            {c.status !== "scheduled" && <button disabled={pending} onClick={() => start(async () => { await setCampaignStatusAction(c.id, "scheduled"); onMsg("✓ Scheduled — sends in its window."); router.refresh(); })} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Schedule on</button>}
             {(c.status === "scheduled" || c.status === "sending") && <button disabled={pending} onClick={() => start(async () => { await setCampaignStatusAction(c.id, "paused"); onMsg("⏸ Paused."); router.refresh(); })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-50">Pause</button>}
-            <button disabled={pending || !poolReady || S.queued === 0} title={!poolReady ? "Set a campaign number pool first" : ""} onClick={() => start(async () => { const r = await sendNowAction(c.id, 50); onMsg(r.ok ? `📤 Sent ${(r as {sent?:number}).sent ?? 0}${(r as {reason?:string}).reason ? ` — ${(r as {reason?:string}).reason}` : ""}.` : (r.error || "failed")); router.refresh(); })} className="rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Send wave now (50)</button>
+            <button disabled={pending || !poolReady || S.active === 0} title={!poolReady ? "Set a campaign number pool first" : ""} onClick={() => start(async () => { const r = await sendNowAction(c.id, 50); onMsg(r.ok ? `📤 Sent ${(r as { sent?: number }).sent ?? 0}${(r as { reason?: string }).reason ? ` — ${(r as { reason?: string }).reason}` : ""}.` : (r.error || "failed")); router.refresh(); })} className="rounded-lg bg-brand-navy px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">Send wave now (50)</button>
             <button disabled={pending} onClick={() => { if (confirm(`Delete “${c.name}” and all its leads? This cannot be undone.`)) start(async () => { await deleteCampaignAction(c.id); onMsg("Deleted."); router.push("/campaigns"); }); }} className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 disabled:opacity-50">Delete</button>
           </div>
         </div>
-        {/* stats */}
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {([["Total", S.total, "text-slate-800"], ["Queued", S.queued, "text-slate-500"], ["Sent", S.sent, "text-emerald-600"], ["Replies", S.replied, "text-blue-600"], ["🔥 Hot", S.hot, "text-rose-600"], ["Opt-out", S.optout, "text-slate-400"]] as const).map(([k, v, cls]) => (
+          {([["Total", S.total, "text-slate-800"], ["In seq", S.active, "text-amber-600"], ["Sent", S.sent, "text-emerald-600"], ["Replies", S.replied, "text-blue-600"], ["🔥 Hot", S.hot, "text-rose-600"], ["Opt-out", S.optout, "text-slate-400"]] as const).map(([k, v, cls]) => (
             <div key={k} className="rounded-xl border border-slate-100 bg-slate-50 p-2 text-center"><div className={`text-lg font-black ${cls}`}>{v}</div><div className="text-[10px] uppercase tracking-wide text-slate-400">{k}</div></div>
           ))}
         </div>
       </div>
 
-      {/* upload */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="text-sm font-bold text-slate-800">📥 Upload leads (CSV)</div>
         <div className="text-[12px] text-slate-500">Needs a <b>phone</b> column; name & address optional. Deduped within the campaign, DNC-suppressed, never added to the CRM. No 5k cap.</div>
@@ -233,16 +295,18 @@ function CampaignPanel({ c, inbox, reps, poolReady, pending, start, onMsg, route
         {up && <span className="ml-3 text-[12px] font-semibold text-slate-600">{up.busy ? `Uploading… ${up.done}` : `Done — ${up.added} added, ${up.dupes} dup, ${up.suppressed} DNC, ${up.invalid} bad`}</span>}
       </div>
 
-      {/* message + schedule editors */}
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-sm font-bold text-slate-800">✍️ Message</div>
-          <textarea value={tpl} onChange={(e) => setTpl(e.target.value)} rows={5} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <div className="text-[11px] text-slate-400">Tokens <code>{"{first}"}</code> <code>{"{name}"}</code> <code>{"{address}"}</code>. “Reply STOP to opt out.” auto-added. {tpl.length}/870</div>
-          <button disabled={pending} onClick={() => start(async () => { await saveCampaignAction(c.id, { template: tpl }); onMsg("✓ Message saved."); router.refresh(); })} className="mt-2 rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">Save message</button>
+          <div className="text-sm font-bold text-slate-800">✍️ Sequence</div>
+          <div className="mt-2"><SequenceEditor steps={steps} onChange={setSteps} /></div>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-slate-600">
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={vary} onChange={(e) => setVary(e.target.checked)} /> Vary wording</label>
+            <label className="flex items-center gap-1.5">Cap/number/day <input type="number" min={0} value={cap} onChange={(e) => setCap(Math.max(0, +e.target.value))} className="w-16 rounded border border-slate-300 px-2 py-1" /></label>
+          </div>
+          <button disabled={pending} onClick={() => start(async () => { await saveCampaignAction(c.id, { steps, varyWording: vary, perNumberCap: cap }); onMsg("✓ Sequence saved."); router.refresh(); })} className="mt-2 rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">Save sequence</button>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-sm font-bold text-slate-800">🗓 Schedule</div>
+          <div className="text-sm font-bold text-slate-800">🗓 Send window</div>
           <div className="mt-2 flex flex-wrap gap-1">
             {DOW.map((d, i) => (
               <button key={d} onClick={() => setSch((s) => ({ ...s, days: s.days.includes(i) ? s.days.filter((x) => x !== i) : [...s.days, i].sort() }))} className={`rounded-lg px-2 py-1 text-[11px] font-bold ${sch.days.includes(i) ? "bg-brand-navy text-white" : "bg-slate-100 text-slate-500"}`}>{d}</button>
@@ -257,14 +321,13 @@ function CampaignPanel({ c, inbox, reps, poolReady, pending, start, onMsg, route
             <input type="number" min={0} value={sch.dailyCap} onChange={(e) => setSch((s) => ({ ...s, dailyCap: Math.max(0, +e.target.value) }))} className="w-20 rounded border border-slate-300 px-2 py-1" />
             <span>/day</span>
           </div>
-          <button disabled={pending} onClick={() => start(async () => { await saveCampaignAction(c.id, { schedule: sch }); onMsg("✓ Schedule saved."); router.refresh(); })} className="mt-2 rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">Save schedule</button>
+          <button disabled={pending} onClick={() => start(async () => { await saveCampaignAction(c.id, { schedule: sch }); onMsg("✓ Window saved."); router.refresh(); })} className="mt-2 rounded-lg bg-brand-navy px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">Save window</button>
         </div>
       </div>
 
-      {/* inbox */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="text-sm font-bold text-slate-800">📥 Replies ({inbox.length})</div>
-        <div className="text-[12px] text-slate-500">Replies stay here — they are NOT seller leads until you Promote them. STOP replies auto-opt-out (hidden).</div>
+        <div className="text-[12px] text-slate-500">A reply stops the sequence. These are NOT seller leads until you Promote them. STOP auto-opts-out (hidden).</div>
         {inbox.length === 0 && <div className="py-6 text-center text-sm text-slate-400">No replies yet.</div>}
         <div className="mt-2 space-y-1.5">
           {inbox.map((l) => <ReplyRow key={l.p} c={c} l={l} reps={reps} pending={pending} start={start} onMsg={onMsg} router={router} />)}

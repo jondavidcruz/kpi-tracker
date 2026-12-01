@@ -1,12 +1,13 @@
 import "server-only";
 import { db } from "@/lib/db";
 import {
-  Campaign, CampaignLead, CampaignSchedule, CampaignStats, LeadStatus, ReplyClass,
-  CAMP_SHARD_SIZE, DEFAULT_SCHEDULE, emptyStats,
+  Campaign, CampaignLead, CampaignSchedule, CampaignStats, CampaignStep, LeadStatus, ReplyClass,
+  NumberHealth, TextingHealth,
+  CAMP_SHARD_SIZE, DEFAULT_SCHEDULE, emptyStats, campaignSteps,
 } from "@/lib/sms-campaigns-types";
 
-export type { Campaign, CampaignLead, CampaignSchedule, CampaignStats, LeadStatus, ReplyClass };
-export { CAMP_SHARD_SIZE, DEFAULT_SCHEDULE, emptyStats };
+export type { Campaign, CampaignLead, CampaignSchedule, CampaignStats, CampaignStep, LeadStatus, ReplyClass, NumberHealth, TextingHealth };
+export { CAMP_SHARD_SIZE, DEFAULT_SCHEDULE, emptyStats, campaignSteps };
 
 // 📣 Mass-texting CAMPAIGN engine. ALL state lives in the generic Resource table (category/JSON) so
 // this ships code-only with NO Prisma migration (migrations are the thing that took the site down —
@@ -48,12 +49,17 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
   return (await readCampaigns()).find((c) => c.id === id) ?? null;
 }
 
-export async function createCampaign(input: { name: string; template: string; schedule?: Partial<CampaignSchedule>; createdBy: string }): Promise<Campaign> {
+export async function createCampaign(input: { name: string; template?: string; steps?: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: Partial<CampaignSchedule>; createdBy: string }): Promise<Campaign> {
   const list = await readCampaigns();
+  const steps = (input.steps && input.steps.length ? input.steps : [{ sms: input.template || "", delayDays: 0 }])
+    .map((s, i) => ({ sms: (s.sms || "").slice(0, 900), delayDays: i === 0 ? 0 : Math.max(0, Math.floor(s.delayDays || 0)) }));
   const c: Campaign = {
     id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     name: (input.name || "Untitled campaign").trim().slice(0, 120),
-    template: (input.template || "").slice(0, 900),
+    template: steps[0].sms,
+    steps,
+    varyWording: !!input.varyWording,
+    perNumberCap: Math.max(0, Math.floor(input.perNumberCap || 0)),
     status: "draft",
     schedule: { ...DEFAULT_SCHEDULE, ...(input.schedule || {}) },
     shards: 0,
@@ -264,11 +270,12 @@ export async function recomputeStats(id: string): Promise<CampaignStats> {
   const camp = await getCampaign(id);
   const stats = emptyStats();
   if (!camp) return stats;
+  const totalSteps = campaignSteps(camp).length;
   for (let i = 0; i < camp.shards; i++) {
     for (const l of await readShard(id, i)) {
       stats.total++;
-      if (l.s === "queued") stats.queued++;
-      else if (l.s === "sent") stats.sent++;
+      if (l.s === "queued") { stats.queued++; stats.active++; }
+      else if (l.s === "sent") { stats.sent++; if ((l.step ?? 0) < totalSteps) stats.active++; } // more steps to go
       else if (l.s === "failed") stats.failed++;
       else if (l.s === "replied") { stats.replied++; if (l.rc === "hot") stats.hot++; }
       else if (l.s === "optout") stats.optout++;
@@ -317,6 +324,53 @@ export async function recordCampaignReply(
   if (cls === "stop") await addCampaignOptOut(p); // never text this number again, on any campaign
   await recomputeStats(loc.id);
   return { campaignName: camp.name, cls, firstTime };
+}
+
+// ───────────────────────── texting health ─────────────────────────
+
+/** Live health of the mass-texting operation — DirectREI's numbers table, plus reply/delivery rates.
+ *  Per campaign-pool number: today's sends vs its carrier-safe cap and a tone; then the aggregate. */
+export async function campaignTextingHealth(): Promise<TextingHealth> {
+  const pool = await readCampaignPool();
+  let lines: { number: string; d10: string; label: string; live: boolean }[] = [];
+  try {
+    const { partitionNumbers, digits } = await import("@/lib/telnyx-numbers");
+    const { live } = await partitionNumbers();
+    const liveMap = new Map(live.filter((n) => n.msgProfile).map((n) => [digits(n.number), n.connection]));
+    lines = pool.map((d) => ({ number: `+1${d}`, d10: d, label: liveMap.get(d) ?? "—", live: liveMap.has(d) }));
+  } catch { lines = pool.map((d) => ({ number: `+1${d}`, d10: d, label: "—", live: false })); }
+
+  let usage: Awaited<ReturnType<typeof import("@/lib/line-usage").lineUsageToday>> = {};
+  try { const { lineUsageToday } = await import("@/lib/line-usage"); usage = await lineUsageToday(lines.map((l) => l.number)); } catch { /* best-effort */ }
+
+  const numbers: NumberHealth[] = lines.map((l) => {
+    const u = usage[l.d10];
+    const sentToday = u?.texts ?? 0;
+    const cap = u?.textCap ?? 150;
+    const r = cap > 0 ? sentToday / cap : 0;
+    return { d10: l.d10, label: l.label, sentToday, cap, tone: !l.live ? "bad" : r >= 1 ? "bad" : r >= 0.7 ? "warn" : "good", live: l.live };
+  });
+
+  const camps = await readCampaigns();
+  const agg = camps.reduce((a, c) => {
+    a.sentLifetime += c.stats.sent; a.replied += c.stats.replied; a.hot += c.stats.hot;
+    a.optout += c.stats.optout; a.failed += c.stats.failed; a.active += c.stats.active;
+    return a;
+  }, { sentLifetime: 0, replied: 0, hot: 0, optout: 0, failed: 0, active: 0 });
+  const sentToday = numbers.reduce((s, n) => s + n.sentToday, 0);
+  const capToday = numbers.filter((n) => n.live).reduce((s, n) => s + n.cap, 0);
+  const attempts = agg.sentLifetime + agg.failed;
+
+  return {
+    numbers,
+    totals: {
+      poolSize: pool.length, liveLines: numbers.filter((n) => n.live).length,
+      sentToday, capToday, campaigns: camps.length, active: agg.active,
+      sentLifetime: agg.sentLifetime, replied: agg.replied, hot: agg.hot, optout: agg.optout, failed: agg.failed,
+      replyRate: agg.sentLifetime > 0 ? agg.replied / agg.sentLifetime : 0,
+      deliveredRate: attempts > 0 ? agg.sentLifetime / attempts : 1,
+    },
+  };
 }
 
 // ───────────────────────── promote to Seller CRM ─────────────────────────

@@ -1,6 +1,6 @@
 import { getCurrentUser, isManager, isOwner } from "@/lib/auth";
 import { getActiveReps } from "@/lib/data";
-import { readCampaigns, readCampaignPool, readLeadsByStatus } from "@/lib/sms-campaigns";
+import { readCampaigns, readCampaignPool, readLeadsByStatus, campaignTextingHealth } from "@/lib/sms-campaigns";
 import { partitionNumbers, digits } from "@/lib/telnyx-numbers";
 import CampaignManager from "@/components/CampaignManager";
 
@@ -22,7 +22,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   }
 
   const sp = await searchParams;
-  const [campaigns, pool, reps] = await Promise.all([readCampaigns(), readCampaignPool(), getActiveReps()]);
+  const [campaigns, pool, reps, health] = await Promise.all([readCampaigns(), readCampaignPool(), getActiveReps(), campaignTextingHealth()]);
 
   // live SMS-capable lines for the pool picker (owner sets which are campaign-only)
   let smsLines: { number: string; d10: string; connection: string; inPool: boolean }[] = [];
@@ -46,6 +46,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       pool={pool}
       smsLines={smsLines}
       reps={reps.map((r) => r.name)}
+      health={health}
     />
   );
 }
