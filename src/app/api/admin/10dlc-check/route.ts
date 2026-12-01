@@ -62,28 +62,23 @@ export async function GET(req: Request) {
     return NextResponse.json({ probes });
   }
 
-  // 1) every number on the account + its connection + whether it's SMS-capable (on a messaging profile)
+  // 1) every number + its SMS messaging profile + its 10DLC campaign. Registration lives on the number's
+  //    `messaging_campaign_id` (verified via ?raw=1): set = on a registered campaign, empty = UNREGISTERED
+  //    (the carrier surcharge). The /phone_number_campaigns endpoint 404s on this account's API.
   const numsRaw = await telnyxAll(key, "/phone_numbers");
   const numbers = numsRaw
     .map((n) => ({
       number: str(n.phone_number),
       d: digits(str(n.phone_number)),
       connection: str(n.connection_name) || "—",
+      profile: str(n.messaging_profile_name) || "(no SMS profile)",
       msgProfile: Boolean(n.messaging_profile_id),
+      campaignId: str(n.messaging_campaign_id), // empty = not on a 10DLC campaign
       status: str(n.status) || "?",
     }))
     .filter((n) => n.number);
 
-  // 2) 10DLC campaign assignments (The Campaign Registry). A number in here = registered.
-  const assignRaw = await telnyxAll(key, "/phone_number_campaigns");
-  const registered = new Map<string, string>(); // 10-digit → campaignId
-  for (const a of assignRaw) {
-    const pn = str(a.phoneNumber) || str(a.phone_number);
-    const camp = str(a.telnyxCampaignId) || str(a.campaignId) || str(a.tcrCampaignId) || "yes";
-    if (pn) registered.set(digits(pn), camp);
-  }
-
-  // 3) which numbers actually SENT a text in the last 30 days (our CRM outbound log stores the from-line)
+  // 2) which numbers actually SENT a text in the last 30 days (our CRM outbound log stores the from-line)
   const since = new Date(Date.now() - 30 * 86_400_000);
   const sentRows = await db.crmEvent
     .findMany({ where: { kind: "sms", at: { gte: since }, body: { startsWith: "➡️ Us:" } }, select: { meta: true }, take: 20000 })
@@ -95,9 +90,8 @@ export async function GET(req: Request) {
     if (d.length === 10) sending.set(d, (sending.get(d) ?? 0) + 1);
   }
 
-  const all = numbers.map((n) => ({ ...n, registered: registered.has(n.d), sent30d: sending.get(n.d) ?? 0 }));
-  const isWarRoom = (c: string) => /war ?room/i.test(c);
-  const isDrei = (c: string) => /direct ?rei|\bdrei\b/i.test(c);
+  const all = numbers.map((n) => ({ ...n, registered: !!n.campaignId, sent30d: sending.get(n.d) ?? 0 }));
+  const grp = (p: string) => (/war ?room/i.test(p) ? "War Room" : /direct ?rei|\bdrei\b/i.test(p) ? "Direct REI" : p);
 
   // 🔴 the cost leak: numbers SENDING texts but NOT on a registered campaign, worst first
   const leak = all.filter((n) => !n.registered && n.sent30d > 0).sort((a, b) => b.sent30d - a.sent30d);
@@ -107,13 +101,11 @@ export async function GET(req: Request) {
       totalNumbers: numbers.length,
       smsCapable: all.filter((n) => n.msgProfile).length,
       registered: all.filter((n) => n.registered).length,
-      registeredAssignmentsFromTelnyx: registered.size, // sanity vs Jon's "23 registered"
       unregistered: all.filter((n) => !n.registered).length,
       unregisteredAndSending: leak.length,
-      warRoomNumbers: all.filter((n) => isWarRoom(n.connection)).length,
-      directReiNumbers: all.filter((n) => isDrei(n.connection)).length,
+      byProfile: Object.fromEntries([...new Set(all.map((n) => n.profile))].map((p) => [p, { total: all.filter((n) => n.profile === p).length, registered: all.filter((n) => n.profile === p && n.registered).length }])),
     },
-    cost_leak_numbers: leak.map((n) => ({ number: n.number, connection: n.connection, group: isWarRoom(n.connection) ? "War Room" : isDrei(n.connection) ? "Direct REI" : n.connection, sent30d: n.sent30d, smsCapable: n.msgProfile, status: n.status })),
-    all_numbers: all.map((n) => ({ number: n.number, connection: n.connection, registered: n.registered, smsCapable: n.msgProfile, sent30d: n.sent30d, status: n.status })),
+    cost_leak_numbers: leak.map((n) => ({ number: n.number, group: grp(n.profile), profile: n.profile, sent30d: n.sent30d, status: n.status })),
+    all_numbers: all.map((n) => ({ number: n.number, profile: n.profile, group: grp(n.profile), registered: n.registered, campaignId: n.campaignId || null, sent30d: n.sent30d, status: n.status })),
   });
 }
