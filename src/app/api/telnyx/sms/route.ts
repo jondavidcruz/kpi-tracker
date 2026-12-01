@@ -32,7 +32,26 @@ export async function POST(req: NextRequest) {
       if (dup) return NextResponse.json({ ok: true, dup: true });
     }
     let contact = await db.crmContact.findFirst({ where: { phone: { contains: last10 } }, select: { id: true, assignedTo: true, tags: true, name: true } });
+    // 📣 Campaign reply? If this number is a mass-texting campaign lead and NOT already a worked Seller
+    // CRM contact, route the reply into the campaign inbox and STOP — never create a CRM contact (Jon
+    // 2026-12-01: campaigns must stay walled off from the real seller pipeline). A hot reply pushes the
+    // team so they can one-click Promote it; STOP opts them out for good. Established CRM contacts fall
+    // through to the normal seller handler below.
     if (!contact) {
+      try {
+        const { readIndex, indexLookup, recordCampaignReply } = await import("@/lib/sms-campaigns");
+        const loc = indexLookup(await readIndex(), last10);
+        if (loc) {
+          const rtext = String(p.text ?? "").slice(0, 900);
+          const rec = await recordCampaignReply(loc, last10, rtext);
+          if (rec && rec.cls !== "stop" && rec.cls !== "no") {
+            const { sendPushTo } = await import("@/lib/push");
+            const hot = rec.cls === "hot";
+            sendPushTo("all", { title: `${hot ? "🔥" : "💬"} Campaign reply — ${rec.campaignName}`, body: rtext.slice(0, 120) || "(reply)", url: `/campaigns?c=${loc.id}`, tag: `camp-${loc.id}` }).catch(() => {});
+          }
+          return NextResponse.json({ ok: true, campaign: true, cls: rec?.cls });
+        }
+      } catch { /* fall through to normal CRM handling */ }
       contact = await db.crmContact.create({
         data: { name: fromNum, phone: `+1${last10}`, source: "Inbound text", assignedTo: "" },
         select: { id: true, assignedTo: true, tags: true, name: true },

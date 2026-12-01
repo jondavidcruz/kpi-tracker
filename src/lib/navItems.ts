@@ -40,6 +40,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { group: "Marketing", items: [
     { href: "/markets", label: "Target Markets", gate: "marketing" },
     { href: "/lead-sourcing", label: "Lead Sourcing", gate: "marketing" },
+    { href: "/campaigns", label: "Text Campaigns", gate: "manager" },
   ] },
   { group: "Business Heartbeat", items: [
     { href: "/comms-health", label: "Comms Guardian", gate: "manager" },

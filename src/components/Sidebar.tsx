@@ -168,6 +168,7 @@ export default function Sidebar({
     ] },
     { label: "Marketing", items: [
       { href: "/markets", label: "Target Markets", Icon: Map, marketingOrManager: true },
+      { href: "/campaigns", label: "Text Campaigns", Icon: MessagesSquare, managerOnly: true },
       { href: "/lead-sourcing", label: "Lead Sourcing", Icon: TrendingUp, marketingOnly: true },
       { href: "/list-tracker", label: "List Tracker", Icon: ListChecks, marketingOrManager: true },
       { href: "/sop/list-recycle", label: "List Recycle SOP", Icon: BookOpen, marketingOrManager: true, external: true },

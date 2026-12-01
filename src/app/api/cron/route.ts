@@ -676,6 +676,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, job: "drips", ...r });
   }
 
+  // 📣 Mass-texting campaign waves (?smsblast=1, weekday daytime cron): send the next throttled wave of
+  // any scheduled/sending campaign inside its send window, from the campaign-only number pool, with
+  // full compliance (scrub + quiet-hours + DNC + per-line caps). A big list drains over many waves.
+  if (url.searchParams.get("smsblast") === "1") {
+    const { runCampaignWave } = await import("@/lib/sms-campaign-send");
+    const r = await runCampaignWave().catch((e) => ({ error: String(e).slice(0, 140) }));
+    return NextResponse.json({ ok: true, job: "smsblast", ...r });
+  }
+
   // 📡 Telnyx spend (?telnyxspend=1, daily cron): month-to-date cost from
   // detail records (voice + messaging, covers War Room AND Direct REI lines),
   // current balance, and a straight-line monthly projection → Resource

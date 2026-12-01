@@ -287,7 +287,13 @@ async function pickDripSmsFrom(contactId: string, rotateIdx = 0, capped?: Set<st
       const { partitionNumbers, pickWorkingCallerId, digits } = await import("@/lib/telnyx-numbers");
       const { tzForPhone } = await import("@/lib/npa-tz");
       const { live } = await partitionNumbers();
-      const smsLive = live.filter((n) => n.msgProfile);
+      // 📣 Keep Seller-CRM conversations OFF the mass-texting campaign lines (Jon 2026-12-01) so a
+      // cold-blast spam flag never lands on a number closing real deals. If that would leave no line,
+      // fall back to all SMS lines (never break a drip over the exclusion).
+      const campPool = await import("@/lib/sms-campaigns").then((m) => m.campaignPoolSet()).catch(() => new Set<string>());
+      const smsAll = live.filter((n) => n.msgProfile);
+      const smsExcl = smsAll.filter((n) => !campPool.has(digits(n.number)));
+      const smsLive = smsExcl.length ? smsExcl : smsAll;
       // Prefer lines UNDER today's carrier-safe text cap; if every line is capped, fall back to all.
       const underCap = capped ? smsLive.filter((n) => !capped.has(digits(n.number))) : smsLive;
       const pool = underCap.length ? underCap : smsLive;

@@ -28,6 +28,14 @@ export async function loadInternalDncSet(): Promise<Set<string>> {
       for (const r of list) { const a = last10(r.phone); if (a.length === 10) set.add(a); }
     }
   } catch { /* best-effort */ }
+  // Mass-texting STOP opt-outs — people who replied STOP to a campaign (not CRM contacts).
+  try {
+    const row = await db.resource.findFirst({ where: { category: "__sms_optout__" } });
+    if (row?.description) {
+      const list = JSON.parse(row.description) as string[];
+      for (const r of Array.isArray(list) ? list : []) { const a = last10(r); if (a.length === 10) set.add(a); }
+    }
+  } catch { /* best-effort */ }
   return set;
 }
 
