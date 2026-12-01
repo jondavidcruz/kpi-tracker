@@ -275,7 +275,7 @@ type DripContact = { name: string; phone: string; email: string; address: string
 /** Pick a live, SMS-capable "from" line. If the lead already knows a line, stay sticky to it; else
  *  ROTATE across our live texting lines by `rotateIdx` so a batch doesn't all come from one number
  *  (spreads carrier-spam risk — Jon 2026-11-10). */
-async function pickDripSmsFrom(contactId: string, rotateIdx = 0, capped?: Set<string>): Promise<string | null> {
+async function pickDripSmsFrom(contactId: string, rotateIdx = 0, capped?: Set<string>, toDigits = ""): Promise<string | null> {
   let from = process.env.TELNYX_SMS_FROM || process.env.TELNYX_CALLER_ID || "";
   let sticky = false;
   try {
@@ -285,6 +285,7 @@ async function pickDripSmsFrom(contactId: string, rotateIdx = 0, capped?: Set<st
   if (process.env.TELNYX_API_KEY) {
     try {
       const { partitionNumbers, pickWorkingCallerId, digits } = await import("@/lib/telnyx-numbers");
+      const { tzForPhone } = await import("@/lib/npa-tz");
       const { live } = await partitionNumbers();
       const smsLive = live.filter((n) => n.msgProfile);
       // Prefer lines UNDER today's carrier-safe text cap; if every line is capped, fall back to all.
@@ -292,8 +293,16 @@ async function pickDripSmsFrom(contactId: string, rotateIdx = 0, capped?: Set<st
       const pool = underCap.length ? underCap : smsLive;
       const stickyCapped = sticky && !!capped && capped.has(digits(from));
       if ((!sticky || stickyCapped) && pool.length) {
-        // brand-new conversation (or the sticky line is maxed) → round-robin across under-cap lines
-        from = pool[((rotateIdx % pool.length) + pool.length) % pool.length].number;
+        // 📍 New conversation (or the sticky line is maxed) → pick a LOCAL line (same area code, else
+        // same region/timezone) so the seller sees a familiar number, THEN round-robin across the
+        // matching lines so volume spreads evenly instead of piling onto the top 1-2 numbers
+        // (Jon 2026-11-30: texts were all coming from the two busiest War Room numbers).
+        const npa = toDigits.slice(0, 3);
+        const toTz = toDigits.length === 10 ? tzForPhone(`+1${toDigits}`) : null;
+        const exact = npa ? pool.filter((n) => digits(n.number).slice(0, 3) === npa) : [];
+        const regional = toTz ? pool.filter((n) => tzForPhone(n.number) === toTz) : [];
+        const cands = exact.length ? exact : regional.length ? regional : pool;
+        from = cands[((rotateIdx % cands.length) + cands.length) % cands.length].number;
       } else {
         const fromD = digits(from);
         const isLiveSms = !!fromD && smsLive.some((n) => digits(n.number) === fromD);
@@ -315,7 +324,7 @@ async function autoSendDripSms(contact: DripContact, contactId: string, oppId: s
   const { quietHoursWarning } = await import("@/lib/npa-tz");
   const quiet = quietHoursWarning(to, contact?.address || "");
   if (quiet) return { sent: false, reason: `quiet hours — ${quiet}` };
-  const from = await pickDripSmsFrom(contactId, rotateIdx, capped);
+  const from = await pickDripSmsFrom(contactId, rotateIdx, capped, d10);
   if (!process.env.TELNYX_API_KEY || !from) return { sent: false, reason: "no live line" };
   const sentPrefix = `➡️ Us: ${text}`.slice(0, 190);
   const dup = await db.crmEvent.findFirst({ where: { contactId, kind: "sms", at: { gte: new Date(Date.now() - 120_000) }, body: { startsWith: sentPrefix } }, select: { id: true } }).catch(() => null);
