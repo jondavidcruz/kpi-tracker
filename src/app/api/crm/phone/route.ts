@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 
 // Softphone data: our Telnyx numbers (for "Calling From" + local presence),
 // recent calls, contact search, and the user's call queue.
-let numCache: { at: number; numbers: string[] } | null = null;
 
 export async function GET(req: NextRequest) {
   const me = await getCurrentUser();
@@ -16,26 +15,22 @@ export async function GET(req: NextRequest) {
   if (!(await commsFor(me!)).call) return NextResponse.json({ error: "calling not enabled for you" }, { status: 403 });
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
 
-  // Telnyx numbers (10-min cache) — ONLY the ones on OUR connections AND live right
-  // now: active on Telnyx and NOT mid-port. Porting numbers are assigned to our
-  // connection already but still ring in GHL and drop, so they must never appear in
-  // the "Calling From" picker (Jon 2026-10-21). Direct REI marketing lines also never
-  // show (Jon 2026-10-07).
-  let numbers: string[] = numCache && Date.now() - numCache.at < 600_000 ? numCache.numbers : [];
-  if (!numbers.length && process.env.TELNYX_API_KEY) {
+  // Telnyx numbers — ONLY the ones on OUR (War Room) connections AND live right now: active and NOT
+  // mid-port. Uses the SHARED 10-min number cache (telnyx-numbers) so it stays in sync with the rest of
+  // the app, and a number reassigned to Direct REI drops off here automatically. ?sync=1 force-refreshes
+  // it (the "Sync numbers" button) so adding / deleting / moving a number in Telnyx takes effect at once
+  // (Jon 2026-12-01). Porting lines are already excluded by partitionNumbers (they ring in GHL + drop).
+  const sync = req.nextUrl.searchParams.get("sync") === "1";
+  let numbers: string[] = [];
+  if (process.env.TELNYX_API_KEY) {
     try {
       const cfgRow = await db.resource.findFirst({ where: { category: "__telnyx_webrtc__" } });
       let cfg: { connId?: string; ccAppId?: string } = {};
       try { cfg = cfgRow?.description ? JSON.parse(cfgRow.description) : {}; } catch { /* none */ }
       const ours = new Set([cfg.connId, cfg.ccAppId].filter(Boolean));
-      const { portingDigitsNow, digits } = await import("@/lib/telnyx-numbers");
-      const excluded = await portingDigitsNow();
-      const res = await fetch("https://api.telnyx.com/v2/phone_numbers?page[size]=250", { headers: { Authorization: `Bearer ${process.env.TELNYX_API_KEY}` }, cache: "no-store" });
-      const body = (await res.json()) as { data?: Array<{ phone_number?: string; connection_id?: string; status?: string }> };
-      numbers = (body.data ?? [])
-        .filter((n) => ours.has(String(n.connection_id ?? "")) && n.status === "active" && !excluded.has(digits(n.phone_number ?? "")))
-        .map((n) => n.phone_number ?? "").filter(Boolean);
-      numCache = { at: Date.now(), numbers };
+      const { partitionNumbers } = await import("@/lib/telnyx-numbers");
+      const { live } = await partitionNumbers(sync); // .live = active + not porting; sync bypasses the cache
+      numbers = live.filter((n) => ours.has(String(n.connectionId ?? ""))).map((n) => n.number).filter(Boolean);
     } catch { /* dial still works with the default caller id */ }
   }
 

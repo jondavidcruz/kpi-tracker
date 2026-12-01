@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser, isManager } from "@/lib/auth";
 import { check10dlc } from "@/lib/tendlc";
+import SyncNumbersButton from "@/components/SyncNumbersButton";
 import { db } from "@/lib/db";
 import { savePhoneSetup } from "@/app/actions";
 import { Card, SectionTitle } from "@/components/ui";
@@ -169,6 +170,13 @@ export default async function PhoneHealthPage({ searchParams }: { searchParams: 
   return (
     <div className="space-y-6">
       <SectionTitle title="📞 Phone Health — Answer-Rate Playbook" subtitle="Keep every Telnyx number out of “Spam Likely” so sellers actually pick up. Register, dial clean, monitor, dispute." accent="bg-brand-gold" />
+
+      {manager && (
+        <div className="flex flex-wrap items-center justify-end gap-2 text-[12px] text-slate-500">
+          <span>Added, deleted, or moved a number in Telnyx? Pull the current assignments so the War Room uses exactly what&apos;s assigned:</span>
+          <SyncNumbersButton />
+        </div>
+      )}
 
       {/* Live alarms from Telnyx (same feed as Compliance) */}
       <TelcoAlarms />
