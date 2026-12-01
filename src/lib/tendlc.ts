@@ -43,7 +43,7 @@ export async function telnyxAll(key: string, path: string): Promise<Rec[]> {
 }
 
 export async function check10dlc(): Promise<TenDlcReport> {
-  const empty: TenDlcReport = { ok: false, totalNumbers: 0, registered: 0, unregistered: 0, unregisteredAndSending: 0, byProfile: {}, leak: [], all: [] };
+  const empty: TenDlcReport = { ok: false, totalNumbers: 0, localNumbers: 0, tollFree: [], byProfile: {}, all: [] };
   const key = process.env.TELNYX_API_KEY;
   if (!key) return empty;
 
