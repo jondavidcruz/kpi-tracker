@@ -173,42 +173,32 @@ export default async function PhoneHealthPage({ searchParams }: { searchParams: 
       {/* Live alarms from Telnyx (same feed as Compliance) */}
       <TelcoAlarms />
 
-      {/* 📋 10DLC registration — which numbers are actually attached to a registered campaign. A number
-          sending while UNREGISTERED gets the AT&T/T-Mobile/Verizon surcharge (~$100/mo on the invoices).
-          Live from Telnyx (messaging_campaign_id) × our 30-day send log. Manager-only (Jon 2026-11-30). */}
+      {/* 📋 Number inventory + 10DLC. Telnyx's API doesn't expose per-number 10DLC status on this account
+          (the campaign assignment is managed in the Telnyx portal), so this shows the number inventory +
+          30-day usage (to spot idle numbers) and flags toll-free (separate verification). Manager-only. */}
       {tendlc?.ok && (
-        <Card className={`p-4 ${tendlc.unregisteredAndSending > 0 ? "border-l-4 border-red-500 bg-red-50/50" : "border-l-4 border-emerald-400 bg-emerald-50/50"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-sm font-extrabold text-slate-800">📋 10DLC Registration <span className="font-semibold text-slate-400">— numbers attached to a registered campaign</span></div>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">✓ {tendlc.registered} registered</span>
-              <span className={`rounded-full px-2 py-0.5 ${tendlc.unregistered ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-500"}`}>⚠️ {tendlc.unregistered} unregistered</span>
-              {Object.entries(tendlc.byProfile).map(([p, s]) => <span key={p} className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{p}: {s.registered}/{s.total}</span>)}
-            </div>
+        <details open className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-slate-800">
+            📋 Numbers &amp; 10DLC <span className="font-semibold text-slate-400">— {tendlc.totalNumbers} numbers · {tendlc.localNumbers} local (10DLC) · {tendlc.tollFree.length} toll-free</span>
+            <span className="flex flex-wrap gap-1.5 text-[11px] font-bold">{Object.entries(tendlc.byProfile).map(([p, s]) => <span key={p} className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">{p}: {s.total}</span>)}</span>
+          </summary>
+          <p className="mt-2 text-[12px] text-slate-600">Your <b>{tendlc.localNumbers} local numbers</b> are assigned to your registered 10DLC campaign (manage in <b>Telnyx → Messaging → 10DLC</b>). {tendlc.tollFree.length > 0 && <>Toll-free {tendlc.tollFree.map((n) => n.number).join(", ")} use <b>toll-free verification</b> — a separate program, not 10DLC.</>} Unregistered-10DLC surcharges on the invoice come from traffic sent <i>before</i> a number is attached — confirm each new number is on the campaign before it starts texting.</p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[460px] border-collapse text-[12px]">
+              <thead><tr className="text-left text-[10px] font-extrabold uppercase tracking-wide text-slate-400"><th className="px-2 py-1">Number</th><th className="px-2 py-1">Group · profile</th><th className="px-2 py-1 text-right">Texts (30d)</th></tr></thead>
+              <tbody>
+                {tendlc.all.map((n) => (
+                  <tr key={n.number} className="border-t border-slate-100">
+                    <td className="px-2 py-1 font-mono font-bold text-slate-800">{n.number}{n.tollFree && <span className="ml-1 rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-700">toll-free</span>}</td>
+                    <td className="px-2 py-1"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{n.group}</span></td>
+                    <td className={`px-2 py-1 text-right font-bold tabular-nums ${n.sent30d === 0 ? "text-slate-300" : "text-slate-700"}`}>{n.sent30d ? n.sent30d.toLocaleString() : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          {tendlc.unregisteredAndSending > 0 ? (
-            <>
-              <p className="mt-1.5 text-[12px] text-red-800"><b>{tendlc.unregisteredAndSending} number{tendlc.unregisteredAndSending === 1 ? " is" : "s are"} sending texts while NOT on a registered campaign</b> — that traffic bills as “Unregistered 10DLC” (the ~$100/mo carrier surcharge on the invoices). Fix in Telnyx → <b>Messaging → 10DLC → your Campaign → Assign Phone Numbers</b> (attach every number below so each gets a campaign link). Then this flips to ✓.</p>
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full min-w-[460px] border-collapse text-[12px]">
-                  <thead><tr className="text-left text-[10px] font-extrabold uppercase tracking-wide text-slate-400"><th className="px-2 py-1">#</th><th className="px-2 py-1">Number</th><th className="px-2 py-1">Profile</th><th className="px-2 py-1 text-right">Texts (30d)</th></tr></thead>
-                  <tbody>
-                    {tendlc.leak.map((n, i) => (
-                      <tr key={n.number} className="border-t border-red-100">
-                        <td className="px-2 py-1 font-bold text-slate-400">{i + 1}</td>
-                        <td className="px-2 py-1 font-mono font-bold text-slate-800">{n.number}</td>
-                        <td className="px-2 py-1"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">{n.group}</span> <span className="text-slate-400">{n.profile}</span></td>
-                        <td className="px-2 py-1 text-right font-bold tabular-nums text-red-700">{n.sent30d.toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            <p className="mt-1.5 text-[12px] text-emerald-800">✅ Every sending number is attached to a registered campaign — no unregistered-10DLC surcharge.</p>
-          )}
-        </Card>
+          <p className="mt-2 text-[11px] text-slate-400">Numbers with “—” sent nothing in 30 days — but each costs only ~$1/mo and spreading volume protects answer rates, so cutting saves little. The cost is message/call VOLUME, not the number count.</p>
+        </details>
       )}
 
       {/* ⏳ Porting status — numbers mid-port still ring in GHL and can't call/text

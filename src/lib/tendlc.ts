@@ -7,21 +7,21 @@ import { db } from "@/lib/db";
 // We cross-reference the CRM outbound log so we can flag numbers that are SENDING while unregistered —
 // those are the ones bleeding the AT&T/T-Mobile/Verizon "Unregistered 10DLC" carrier surcharge (~$100/mo).
 
-export type TenDlcNumber = { number: string; profile: string; group: string; registered: boolean; sent30d: number; status: string };
+export type TenDlcNumber = { number: string; profile: string; group: string; tollFree: boolean; sent30d: number; status: string };
 export type TenDlcReport = {
   ok: boolean;
   totalNumbers: number;
-  registered: number;
-  unregistered: number;
-  unregisteredAndSending: number;
-  byProfile: Record<string, { total: number; registered: number }>;
-  leak: TenDlcNumber[]; // unregistered AND sending, worst first — the fix list
-  all: TenDlcNumber[];
+  localNumbers: number;   // 10DLC-eligible (long-code) numbers
+  tollFree: TenDlcNumber[]; // toll-free numbers — use TOLL-FREE verification, NOT 10DLC
+  byProfile: Record<string, { total: number }>;
+  all: TenDlcNumber[];    // every number, by 30-day send volume (for the "do we need all these?" read)
 };
 
 type Rec = Record<string, unknown>;
 const str = (v: unknown): string => (typeof v === "string" ? v : v == null ? "" : String(v));
 const digits = (s: string): string => s.replace(/\D/g, "").slice(-10);
+const TOLLFREE_NPAS = new Set(["800", "833", "844", "855", "866", "877", "888"]);
+const isTollFree = (d: string): boolean => TOLLFREE_NPAS.has(d.slice(0, 3));
 export const groupOf = (profile: string): string => (/war ?room/i.test(profile) ? "War Room" : /direct ?rei|\bdrei\b/i.test(profile) ? "Direct REI" : profile);
 
 /** Page through a Telnyx v2 list endpoint (up to 10 pages of 250). */
@@ -54,8 +54,6 @@ export async function check10dlc(): Promise<TenDlcReport> {
       number: str(n.phone_number),
       d: digits(str(n.phone_number)),
       profile: str(n.messaging_profile_name) || "(no SMS profile)",
-      msgProfile: Boolean(n.messaging_profile_id),
-      campaignId: str(n.messaging_campaign_id),
       status: str(n.status) || "?",
     }))
     .filter((n) => n.number);
@@ -71,22 +69,18 @@ export async function check10dlc(): Promise<TenDlcReport> {
     if (d.length === 10) sending.set(d, (sending.get(d) ?? 0) + 1);
   }
 
-  const all: TenDlcNumber[] = base.map((n) => ({
-    number: n.number, profile: n.profile, group: groupOf(n.profile),
-    registered: !!n.campaignId, sent30d: sending.get(n.d) ?? 0, status: n.status,
-  }));
-  const leak = all.filter((n) => !n.registered && n.sent30d > 0).sort((a, b) => b.sent30d - a.sent30d);
-  const byProfile: Record<string, { total: number; registered: number }> = {};
-  for (const p of new Set(all.map((n) => n.profile))) byProfile[p] = { total: all.filter((n) => n.profile === p).length, registered: all.filter((n) => n.profile === p && n.registered).length };
+  const all: TenDlcNumber[] = base
+    .map((n) => ({ number: n.number, profile: n.profile, group: groupOf(n.profile), tollFree: isTollFree(n.d), sent30d: sending.get(n.d) ?? 0, status: n.status }))
+    .sort((a, b) => b.sent30d - a.sent30d);
+  const byProfile: Record<string, { total: number }> = {};
+  for (const p of new Set(all.map((n) => n.profile))) byProfile[p] = { total: all.filter((n) => n.profile === p).length };
 
   return {
     ok: true,
     totalNumbers: all.length,
-    registered: all.filter((n) => n.registered).length,
-    unregistered: all.filter((n) => !n.registered).length,
-    unregisteredAndSending: leak.length,
+    localNumbers: all.filter((n) => !n.tollFree).length,
+    tollFree: all.filter((n) => n.tollFree),
     byProfile,
-    leak,
-    all: all.sort((a, b) => b.sent30d - a.sent30d),
+    all,
   };
 }
