@@ -133,8 +133,8 @@ export function analyzeTelnyxSpend(snaps: BalanceSnap[]): SpendReport {
 // giving per-channel count + SPEND + in/out, which is what "usage from Direct REI vs War Room"
 // means. Carrier-level: inbound + outbound, per billed segment. Grand total comes from
 // meta.total_results (exact even when the per-channel scan is capped on a huge campaign day).
-type TxRec = { profile_name?: string; profile_id?: string; cost?: string; direction?: string; billed_sec?: number; duration?: number; call_sec?: number; connection_name?: string };
-export type CommsChannel = { name: string; count: number; cost: number; inbound: number; outbound: number };
+type TxRec = { profile_name?: string; profile_id?: string; cost?: string; direction?: string; billed_sec?: number; duration?: number; call_sec?: number; connection_name?: string; status?: string };
+export type CommsChannel = { name: string; count: number; cost: number; inbound: number; outbound: number; delivered: number; failed: number };
 export type CommsCallChannel = { name: string; calls: number; outbound: number; connected: number; talkSec: number; cost: number };
 export type CommsBreakdown = {
   messages: { total: number; scanned: number; partial: boolean; cost: number; byChannel: CommsChannel[] };
@@ -174,9 +174,15 @@ export async function telnyxCommsBreakdown(startISO: string, endISO: string): Pr
   for (const m of msg.rows) {
     const name = (m.profile_name && m.profile_name.trim()) || (m.profile_id ? `Profile ${m.profile_id.slice(0, 8)}…` : "(unlabeled)");
     const c = num(m.cost); msgCost += c;
-    const ch = byName.get(name) ?? { name, count: 0, cost: 0, inbound: 0, outbound: 0 };
+    const ch = byName.get(name) ?? { name, count: 0, cost: 0, inbound: 0, outbound: 0, delivered: 0, failed: 0 };
     ch.count++; ch.cost += c;
-    if (m.direction === "inbound") ch.inbound++; else ch.outbound++;
+    if (m.direction === "inbound") ch.inbound++;
+    else {
+      ch.outbound++;
+      const st = (m.status ?? "").toLowerCase();
+      if (st === "delivered") ch.delivered++;
+      else if (/fail|undeliver|reject|blocked/.test(st)) ch.failed++;
+    }
     byName.set(name, ch);
   }
   const callDur = (c: TxRec) => Number(c.billed_sec ?? c.duration ?? c.call_sec ?? 0) || 0;

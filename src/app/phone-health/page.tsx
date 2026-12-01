@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCurrentUser, isManager } from "@/lib/auth";
 import { check10dlc } from "@/lib/tendlc";
 import SyncNumbersButton from "@/components/SyncNumbersButton";
+import { telnyxCommsBreakdown } from "@/lib/telnyx-billing";
 import { db } from "@/lib/db";
 import { savePhoneSetup } from "@/app/actions";
 import { Card, SectionTitle } from "@/components/ui";
@@ -112,6 +113,16 @@ export default async function PhoneHealthPage({ searchParams }: { searchParams: 
   // 📋 Live 10DLC campaign-link status (manager-only) — which numbers are actually attached to a
   // registered campaign vs sending unregistered (the carrier-surcharge leak). Jon 2026-11-30.
   const tendlc = manager ? await check10dlc().catch(() => null) : null;
+  // 📊 Direct REI vs War Room — call answer rate + SMS delivery rate over the last 7 days (Jon 2026-12-01,
+  // to judge whether CNAM on Direct REI helps answers). Aggregated from the Telnyx carrier breakdown.
+  const comms7d = manager ? await telnyxCommsBreakdown(new Date(Date.now() - 7 * 86_400_000).toISOString(), new Date().toISOString()).catch(() => null) : null;
+  const cmp = comms7d ? (() => {
+    const g: Record<"Direct REI" | "War Room", { co: number; cc: number; so: number; sd: number; sf: number }> = { "Direct REI": { co: 0, cc: 0, so: 0, sd: 0, sf: 0 }, "War Room": { co: 0, cc: 0, so: 0, sd: 0, sf: 0 } };
+    const keyOf = (n: string): "Direct REI" | "War Room" | "" => (/direct ?rei/i.test(n) ? "Direct REI" : /war ?room/i.test(n) ? "War Room" : "");
+    for (const c of comms7d.calls.byConnection) { const k = keyOf(c.name); if (k) { g[k].co += c.outbound; g[k].cc += c.connected; } }
+    for (const m of comms7d.messages.byChannel) { const k = keyOf(m.name); if (k) { g[k].so += m.outbound; g[k].sd += m.delivered; g[k].sf += m.failed; } }
+    return g;
+  })() : null;
   const portingList = await readPorting();
   const telnyxNums = liveNums; // the board below shows only numbers you can actually use right now
 
@@ -207,6 +218,39 @@ export default async function PhoneHealthPage({ searchParams }: { searchParams: 
           </div>
           <p className="mt-2 text-[11px] text-slate-400">Numbers with “—” sent nothing in 30 days — but each costs only ~$1/mo and spreading volume protects answer rates, so cutting saves little. The cost is message/call VOLUME, not the number count.</p>
         </details>
+      )}
+
+      {/* 📊 Direct REI vs War Room — answer rate + SMS delivery (last 7 days), for the CNAM read. */}
+      {cmp && (cmp["Direct REI"].co + cmp["War Room"].co + cmp["Direct REI"].so + cmp["War Room"].so > 0) && (
+        <Card className="p-4">
+          <div className="text-sm font-extrabold text-slate-800">📊 Direct REI vs War Room <span className="font-semibold text-slate-400">— answer rate &amp; SMS delivery · last 7 days</span></div>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {(["Direct REI", "War Room"] as const).map((k) => {
+              const d = cmp[k];
+              const ans = d.co > 0 ? Math.round((d.cc / d.co) * 100) : null;
+              const smsTot = d.sd + d.sf;
+              const del = smsTot > 0 ? Math.round((d.sd / smsTot) * 100) : null;
+              return (
+                <div key={k} className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-700">{k}{k === "Direct REI" ? <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">CNAM on</span> : <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold text-slate-500">no CNAM</span>}</div>
+                  <div className="mt-2 flex items-end gap-6">
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">📞 Answer rate</div>
+                      <div className={`text-2xl font-extrabold tabular-nums ${ans == null ? "text-slate-300" : ans >= 60 ? "text-emerald-600" : ans >= 40 ? "text-amber-600" : "text-red-600"}`}>{ans == null ? "—" : `${ans}%`}</div>
+                      <div className="text-[11px] text-slate-400">{d.cc}/{d.co} calls connected</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">💬 SMS delivered</div>
+                      <div className={`text-2xl font-extrabold tabular-nums ${del == null ? "text-slate-300" : del >= 90 ? "text-emerald-600" : del >= 75 ? "text-amber-600" : "text-red-600"}`}>{del == null ? "—" : `${del}%`}</div>
+                      <div className="text-[11px] text-slate-400">{d.sd}/{smsTot} delivered{d.sf ? ` · ${d.sf} failed` : ""}</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-400">Live from Telnyx carrier records (7-day window). Answer rate = connected ÷ outbound calls. Compare Direct REI (CNAM on) vs War Room (off) to judge whether CNAM lifts answers — toggle CNAM for a week for a clean A/B.</p>
+        </Card>
       )}
 
       {/* ⏳ Porting status — numbers mid-port still ring in GHL and can't call/text
