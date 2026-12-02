@@ -23,9 +23,72 @@ async function readLog(): Promise<ImpLog[]> {
   try { const l = JSON.parse(row?.description || "[]"); return Array.isArray(l) ? (l as ImpLog[]) : []; } catch { return []; }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const me = await getCurrentUser();
   if (!me || !isManager(me)) return NextResponse.json({ error: "managers only" }, { status: 403 });
+
+  // 🔁 Owner-only dedupe pass for a just-imported list (Jon 2026-12-02). If an import created a
+  // SECOND card for a seller that was already on the board (e.g. a teammate added them earlier with
+  // a different property title, so the per-title dupe guard missed it), this finds each of my cards
+  // that has a pre-existing twin, copies my price/property note onto the ORIGINAL, and archives my
+  // duplicate (reversible — archivedAt only). Twin = same contact (phone/email) OR same person+address.
+  //   ?dedupe=1&list=<listTag>        → report only (counts + sample)
+  //   ?dedupe=1&list=<listTag>&fix=1  → perform the merge+archive
+  const url = new URL(req.url);
+  if (url.searchParams.get("dedupe") === "1") {
+    if (!isOwner(me)) return NextResponse.json({ error: "owner only" }, { status: 403 });
+    const list = (url.searchParams.get("list") || "").trim();
+    if (!list) return NextResponse.json({ ok: false, error: "list required" }, { status: 400 });
+    const fix = url.searchParams.get("fix") === "1";
+    const sel = { id: true, title: true, contactId: true, pipeline: true, createdAt: true, formData: true,
+      contact: { select: { name: true, phone: true, altPhone: true, email: true } } } as const;
+    const mine = await db.crmOpportunity.findMany({
+      where: { archivedAt: null, formData: { path: ["__import", "list"], equals: list } as never }, select: sel,
+    }).catch(() => []);
+    const pipelines = [...new Set(mine.map((o) => o.pipeline).filter(Boolean))] as string[];
+    const all = pipelines.length
+      ? await db.crmOpportunity.findMany({ where: { archivedAt: null, pipeline: { in: pipelines } }, select: sel }).catch(() => [])
+      : [];
+    const norm = (s: string) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const l10 = (p?: string | null) => (p || "").replace(/\D/g, "").slice(-10);
+    const listOf = (o: { formData: unknown }) => { try { return (o.formData as { __import?: { list?: string } })?.__import?.list; } catch { return undefined; } };
+    const isMine = (o: { formData: unknown }) => listOf(o) === list;
+    const { logCrmEvent } = await import("@/lib/crm");
+    let twinned = 0, merged = 0, archived = 0;
+    const samples: Array<{ name: string; via: string }> = [];
+    for (const m of mine) {
+      const mTitle = norm(m.title);
+      const mName = norm(m.contact?.name || "");
+      const mHas = (p: string) => p && p.length === 10;
+      const mPhones = [l10(m.contact?.phone), l10(m.contact?.altPhone)].filter(mHas);
+      const mEmail = (m.contact?.email || "").toLowerCase();
+      const titleHasStreetNum = /\d/.test(m.title || "") && (m.title || "").trim().split(/\s+/).length >= 2;
+      let via = "";
+      const keeper = all.find((o) => {
+        if (o.id === m.id || isMine(o)) return false; // keeper must be a pre-existing (non-mine) card
+        if (o.contactId === m.contactId) { via = "same contact"; return true; }
+        const oPhones = [l10(o.contact?.phone), l10(o.contact?.altPhone)].filter(mHas);
+        if (mPhones.some((p) => oPhones.includes(p))) { via = "phone"; return true; }
+        if (mEmail && (o.contact?.email || "").toLowerCase() === mEmail) { via = "email"; return true; }
+        if (titleHasStreetNum && mTitle && norm(o.title) === mTitle && mName && norm(o.contact?.name || "") === mName) { via = "name+address"; return true; }
+        return false;
+      });
+      if (!keeper) continue;
+      twinned++;
+      if (samples.length < 50) samples.push({ name: m.contact?.name || m.title, via });
+      if (fix) {
+        const ev = await db.crmEvent.findFirst({ where: { oppId: m.id, actor: "list-import", kind: "system" }, orderBy: { at: "desc" } }).catch(() => null);
+        if (ev?.body) {
+          const dup = await db.crmEvent.findFirst({ where: { oppId: keeper.id, body: ev.body } }).catch(() => null);
+          if (!dup) { await logCrmEvent({ contactId: keeper.contactId, oppId: keeper.id, kind: "note", body: ev.body, actor: "dedupe-merge" }).catch(() => {}); merged++; }
+        }
+        await db.crmOpportunity.update({ where: { id: m.id }, data: { archivedAt: new Date() } }).catch(() => {});
+        archived++;
+      }
+    }
+    return NextResponse.json({ ok: true, list, mineOpen: mine.length, scanned: all.length, twinned, merged, archived, fix, samples });
+  }
+
   const log = await readLog();
   const nextSeq = (log.reduce((m, x) => Math.max(m, x.seq || 0), 0) || 0) + 1;
   const { internalDncCount } = await import("@/lib/dnc-registry");
