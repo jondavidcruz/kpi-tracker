@@ -1340,6 +1340,55 @@ export async function saveMsgTemplatesAction(formData: FormData) {
   }
   await saveMsgTemplates(patch);
   revalidatePath("/crm/automations");
+  revalidatePath("/sequences");
+}
+
+/** ✏️ Save owner-edited drip wording for one sequence (Jon 2026-12-02, from /sequences).
+ *  Fields per step: s{i}_sms | s{i}_emailSubject | s{i}_emailBody. Blank = revert to the
+ *  shipped default. Owner-only (editing core automation copy is a foundation action). */
+export async function saveDripTextsAction(formData: FormData) {
+  const me = await getCurrentUser();
+  if (!me || !isOwner(me)) return;
+  const seqKey = String(formData.get("seqKey") ?? "").trim();
+  if (!seqKey) return;
+  const { getDripSeq } = await import("@/lib/drip");
+  const { saveDripOverrides } = await import("@/lib/drip-overrides");
+  const seq = getDripSeq(seqKey);
+  if (!seq) return;
+  const patch: Record<string, string | null> = {};
+  seq.steps.forEach((s, i) => {
+    const fields = s.channel === "sms" ? ["sms"] : ["emailSubject", "emailBody"];
+    for (const f of fields) {
+      const v = formData.get(`s${i}_${f}`);
+      if (typeof v === "string") patch[`${seqKey}#${i}#${f}`] = v; // blank handled as revert in saveDripOverrides
+    }
+  });
+  await saveDripOverrides(patch);
+  revalidatePath("/sequences");
+}
+
+/** ⚡ Turn the instant new-lead welcome text on/off (Jon 2026-12-02). Owner-only. */
+export async function setWelcomeSmsEnabledAction(formData: FormData) {
+  const me = await getCurrentUser();
+  if (!me || !isOwner(me)) return;
+  const on = String(formData.get("on") ?? "") === "1";
+  const { setWelcomeSmsEnabled } = await import("@/lib/msg-templates");
+  await setWelcomeSmsEnabled(on);
+  revalidatePath("/sequences");
+  revalidatePath("/crm/automations");
+}
+
+/** ✏️ Save just the welcome-text wording from /sequences (shares the __msg_templates__ store
+ *  with /crm/automations, so both stay in sync). Owner-only. */
+export async function saveWelcomeSmsAction(formData: FormData) {
+  const me = await getCurrentUser();
+  if (!me || !isOwner(me)) return;
+  const v = formData.get("welcome_sms");
+  if (typeof v !== "string") return;
+  const { saveMsgTemplates } = await import("@/lib/msg-templates");
+  await saveMsgTemplates({ welcome_sms: v.trim().slice(0, 2000) });
+  revalidatePath("/sequences");
+  revalidatePath("/crm/automations");
 }
 
 /** 📲 Start a conversation with ANY number/email (Jon 2026-10-08: "text myself

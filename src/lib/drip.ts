@@ -382,6 +382,10 @@ export async function runDueDrips(limit = 200): Promise<{ scanned: number; steps
   } catch { due = []; }
 
   const { logCrmEvent } = await import("@/lib/crm");
+  // ✏️ Owner-edited wording (Jon 2026-12-02) — loaded once per run and merged onto
+  // each sequence below, so the edited text is what actually sends.
+  const { readDripOverrides, applyDripOverrides } = await import("@/lib/drip-overrides");
+  const dripOverrides = await readDripOverrides();
   let steps = 0, finished = 0;
   // 🌊 Throttle Level-2 auto-sends into WAVES so a big batch (e.g. 100 leads) doesn't blast from our
   // numbers at once (carrier-spam risk — Jon 2026-11-10). Cap sends PER cron run; the rest stay due
@@ -404,7 +408,8 @@ export async function runDueDrips(limit = 200): Promise<{ scanned: number; steps
   } catch { /* no cap enforcement if number/usage lookup fails — sends still go, just unthrottled per-line */ }
   for (const o of due) {
     const state = readDrip(o.formData);
-    const seq = state && getDripSeq(state.seq);
+    const base = state && getDripSeq(state.seq);
+    const seq = base ? applyDripOverrides(base, dripOverrides) : base;
     if (!state || !seq) continue;
     const step = seq.steps[state.step];
     if (!step) { await stopDrip(o.id, "completed"); finished++; continue; }

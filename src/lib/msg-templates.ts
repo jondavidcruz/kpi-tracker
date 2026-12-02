@@ -43,6 +43,22 @@ export async function saveMsgTemplates(patch: Partial<Record<MsgTemplateKey, str
   else await db.resource.create({ data: { title: "message-templates", category: CAT, url: "", description: next } });
 }
 
+// ⚡ On/off switch for the instant new-lead welcome text (Jon 2026-12-02: "turn
+// off the SMS that says someone will call them in 5 minutes"). Default OFF — the
+// speed-to-lead touch stays a human call/text unless the owner turns this back on
+// (aligns with the human-in-the-loop speed-to-lead decision). Code-only flag in a
+// reserved Resource row; no row = OFF.
+const WELCOME_ON_CAT = "__welcome_sms_on__";
+export async function readWelcomeSmsEnabled(): Promise<boolean> {
+  const row = await db.resource.findFirst({ where: { category: WELCOME_ON_CAT } }).catch(() => null);
+  return row?.description === "on";
+}
+export async function setWelcomeSmsEnabled(on: boolean): Promise<void> {
+  const row = await db.resource.findFirst({ where: { category: WELCOME_ON_CAT } }).catch(() => null);
+  if (row) await db.resource.update({ where: { id: row.id }, data: { description: on ? "on" : "off" } });
+  else await db.resource.create({ data: { title: "welcome-sms-on", category: WELCOME_ON_CAT, url: "", description: on ? "on" : "off" } });
+}
+
 export function fillTokens(tpl: string, t: { first?: string; rep?: string; address?: string }): string {
   return tpl
     .replaceAll("{first}", t.first || "there")

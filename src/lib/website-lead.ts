@@ -149,6 +149,11 @@ const WELCOME_TEXTS = [
 export async function sendWelcomeText(o: { contactId: string; oppId: string; phone: string; name: string; repName: string; address?: string }): Promise<void> {
   const from = process.env.TELNYX_SMS_FROM || process.env.TELNYX_CALLER_ID;
   if (!process.env.TELNYX_API_KEY || !from || !o.phone) return;
+  // ⚡ Owner on/off switch (Jon 2026-12-02): the "we're calling you in 5 minutes"
+  // welcome text is OFF by default — speed-to-lead stays a human touch. Flip it on
+  // from /sequences. When off, don't send and don't log noise.
+  const { readWelcomeSmsEnabled } = await import("@/lib/msg-templates");
+  if (!(await readWelcomeSmsEnabled())) return;
   // 🕘 quiet hours (lead's own tz, by area code AND address): skip the night text.
   const { quietHoursWarning } = await import("@/lib/npa-tz");
   const addr = o.address ?? (o.contactId ? (await db.crmContact.findUnique({ where: { id: o.contactId }, select: { address: true } }).catch(() => null))?.address ?? "" : "");

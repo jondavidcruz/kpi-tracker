@@ -70,6 +70,7 @@ export default async function CrmAutomationsPage() {
           SMS / email sends — edit, save, done. Tokens fill per lead. */}
       <Card className="p-4">
         <div className="mb-1 text-sm font-extrabold text-slate-800">💬 Message automations <span className="font-normal text-slate-400">— edit exactly what gets sent · tokens: {"{first}"} = lead, {"{rep}"} = rep, {"{address}"} = property</span></div>
+        <div className="mb-2 text-[11px] text-slate-400">⚡ The new-lead welcome text has an on/off switch (and the same editor) on the <Link href="/sequences" className="font-semibold text-brand-navy underline">Automation sequences</Link> page.</div>
         <form action={saveMsgTemplatesAction} className="space-y-4">
           {(["sms", "email"] as const).map((kind) => (
             <div key={kind}>
