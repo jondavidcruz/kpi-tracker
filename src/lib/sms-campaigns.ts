@@ -49,13 +49,15 @@ export async function getCampaign(id: string): Promise<Campaign | null> {
   return (await readCampaigns()).find((c) => c.id === id) ?? null;
 }
 
-export async function createCampaign(input: { name: string; template?: string; steps?: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: Partial<CampaignSchedule>; createdBy: string }): Promise<Campaign> {
+export async function createCampaign(input: { name: string; purpose?: string; goal?: string; template?: string; steps?: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: Partial<CampaignSchedule>; createdBy: string }): Promise<Campaign> {
   const list = await readCampaigns();
   const steps = (input.steps && input.steps.length ? input.steps : [{ sms: input.template || "", delayDays: 0 }])
     .map((s, i) => ({ sms: (s.sms || "").slice(0, 900), delayDays: i === 0 ? 0 : Math.max(0, Math.floor(s.delayDays || 0)) }));
   const c: Campaign = {
     id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     name: (input.name || "Untitled campaign").trim().slice(0, 120),
+    purpose: input.purpose || undefined,
+    goal: (input.goal || "").trim().slice(0, 240) || undefined,
     template: steps[0].sms,
     steps,
     varyWording: !!input.varyWording,

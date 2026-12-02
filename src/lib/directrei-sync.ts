@@ -270,7 +270,7 @@ export async function refreshDreiFeed(todayYmd: string): Promise<DreiFeed | null
         }).catch(() => null);
         if (r?.created) carded++;
       }
-      if (carded) console.log(`[directrei-sync] auto-carded ${carded} interested/priced seller repliers (of ${interestedLeads.length} in window)`);
+      if (carded && process.env.LOG_LEVEL === "debug") console.log(`[directrei-sync] auto-carded ${carded} interested/priced seller repliers (of ${interestedLeads.length} in window)`);
     }
   } catch { /* lead automation never breaks the feed */ }
   return feed;

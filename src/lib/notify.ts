@@ -38,7 +38,7 @@ function splitList(s: string): string[] {
 /** Low-level: POST text to a specific Google Chat incoming-webhook URL. */
 export async function postChatWebhook(url: string, text: string): Promise<boolean> {
   if (!url) {
-    console.log("[notify] Google Chat not configured — would send:\n" + text);
+    if (process.env.LOG_LEVEL === "debug") console.log("[notify] Google Chat not configured — would send:\n" + text);
     return false;
   }
   try {
@@ -105,7 +105,7 @@ export async function sendEmail(
 ): Promise<boolean> {
   const c = cfg ?? (await getChannelConfig());
   if (!c.resendKey || c.emailRecipients.length === 0 || !c.emailFrom) {
-    console.log(`[notify] Email not configured — would send: "${subject}"`);
+    if (process.env.LOG_LEVEL === "debug") console.log(`[notify] Email not configured — would send: "${subject}"`);
     return false;
   }
   try {
@@ -145,7 +145,7 @@ export async function sendEmailTo(
 ): Promise<boolean> {
   const c = cfg ?? (await getChannelConfig());
   if (!c.resendKey || to.length === 0 || !c.emailFrom) {
-    console.log(`[notify] Email-to not configured — would send "${subject}" to ${to.join(", ")}`);
+    if (process.env.LOG_LEVEL === "debug") console.log(`[notify] Email-to not configured — would send "${subject}" to ${to.join(", ")}`);
     if (errOut) errOut.msg = "email not configured (Resend key / from address missing)";
     return false;
   }
@@ -179,7 +179,7 @@ export async function sendEmailWithAttachment(
 ): Promise<boolean> {
   const c = cfg ?? (await getChannelConfig());
   if (!c.resendKey || to.length === 0 || !c.emailFrom) {
-    console.log(`[notify] Attachment email not configured — would send "${subject}"`);
+    if (process.env.LOG_LEVEL === "debug") console.log(`[notify] Attachment email not configured — would send "${subject}"`);
     return false;
   }
   try {

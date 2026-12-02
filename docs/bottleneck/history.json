@@ -1,0 +1,14 @@
+[
+ {
+  "date": "2026-11-13",
+  "deal_active": 0,
+  "open_gt90d": 0,
+  "expired": 0,
+  "sends_total": 0,
+  "send_to_offer_pct": null,
+  "no_reply_pct": null,
+  "avg_offer_vs_floor": null,
+  "closed_this_year": 0,
+  "buyers": 0
+ }
+]

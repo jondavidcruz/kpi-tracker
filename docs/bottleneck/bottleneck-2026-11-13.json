@@ -1,0 +1,101 @@
+{
+ "generatedAt": "2026-11-13T17:19:51.532Z",
+ "deal_by_status": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "deal_by_type": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "deal_active_total": 0,
+ "deal_expired": 0,
+ "deal_on_market": 0,
+ "deal_open_gt90d": 0,
+ "deal_avg_days_open": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "dealsend_by_outcome": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "dealsend_pass_reason": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "dealsend_offer_vs_floor": {
+  "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+ },
+ "dealsend_total": 0,
+ "dealsend_90d": 0,
+ "closing_by_status": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "closing_fallout": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "closing_by_exit": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "closed_by_year": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "closed_by_type": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "opp_by_stage": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "opp_open_total": 0,
+ "opp_stale_followup": 0,
+ "crm_contacts_total": 0,
+ "crm_new_leads_90d": 0,
+ "crm_contact_source": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "buyers_total": 0,
+ "buyers_by_vetstage": [
+  {
+   "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+  }
+ ],
+ "buyertouch": {
+  "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+ },
+ "outbound_90d": {
+  "error": "\nInvalid `prisma.$queryRawUnsafe()` invocation:\n\n\nerror: Error validating datasource `db`: the URL must start with the protocol `postgresql://` or `postgres://`"
+ },
+ "derived": {
+  "send_to_offer_pct": null,
+  "send_no_reply_pct": null,
+  "offer_to_close_pct": null,
+  "avg_offer_vs_floor": null,
+  "closed_this_year": 0
+ },
+ "bottleneck_flags": [
+  [
+   "DISPOSITION OUTPUT",
+   "only 0 closed deals this year — the whole machine isn't converting to cash"
+  ]
+ ]
+}

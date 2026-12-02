@@ -67,6 +67,8 @@ export type CampaignStats = {
 export type Campaign = {
   id: string;
   name: string;
+  purpose?: string;   // preset key (see CAMPAIGN_PURPOSES) — what this campaign is FOR (land sellers, buyers, reactivation…)
+  goal?: string;      // free-text target for this campaign, e.g. "Book 5 motivated land sellers in Polk County"
   template: string;   // LEGACY single body (kept for back-compat); normalized into steps[0] on read
   steps?: CampaignStep[]; // the drip sequence (SMS 1..N). Falls back to [{sms: template, delayDays: 0}]
   varyWording?: boolean;  // spin {a|b} alternates per contact so no two texts are identical (anti-spam)
@@ -84,6 +86,72 @@ export type Campaign = {
 export function campaignSteps(c: { steps?: CampaignStep[]; template?: string }): CampaignStep[] {
   if (c.steps && c.steps.length) return c.steps;
   return [{ sms: c.template || "", delayDays: 0 }];
+}
+
+// 🎯 Campaign purposes — DirectREI-style "templates". Picking one pre-loads a starter drip so every
+// campaign is built for a specific goal. Starter copy stays owner-anonymous (scrubMessage runs at send
+// time too) and uses {first}/{name}/{address} tokens + {spin|tax} so wording varies out of the box.
+export type CampaignPurpose = {
+  key: string;
+  label: string;
+  emoji: string;
+  blurb: string;       // one-liner shown under the tile
+  goalHint: string;    // placeholder for the goal field
+  steps: CampaignStep[];
+};
+
+export const CAMPAIGN_PURPOSES: CampaignPurpose[] = [
+  {
+    key: "land_sellers", label: "Land sellers", emoji: "🌵",
+    blurb: "Cold outreach to vacant-land owners", goalHint: "e.g. 10 motivated land sellers in Polk County this month",
+    steps: [
+      { sms: "{Hi|Hey} {first}, I came across your lot at {address} and buy land in the area — {any interest in|open to} a cash offer? No obligation.", delayDays: 0 },
+      { sms: "{Just following up|Circling back} on {address} — still open to a no-pressure cash offer?", delayDays: 3 },
+      { sms: "Last check on {address} — happy to send a quick number if you're curious. Either way, have a great week.", delayDays: 7 },
+    ],
+  },
+  {
+    key: "house_sellers", label: "House sellers", emoji: "🏠",
+    blurb: "Cold outreach to homeowners", goalHint: "e.g. 5 seller appointments booked this month",
+    steps: [
+      { sms: "{Hi|Hey} {first}, do you still own {address}? I'm a local buyer and may be interested in a cash offer — no agents, no fees.", delayDays: 0 },
+      { sms: "{Following up|Checking back} on {address}, {first}. Worth a quick conversation about a cash offer?", delayDays: 3 },
+      { sms: "No worries if the timing's off on {address} — I'll leave it here. Reply anytime if things change.", delayDays: 8 },
+    ],
+  },
+  {
+    key: "reactivation", label: "Reactivation", emoji: "♻️",
+    blurb: "Re-engage old / dead leads", goalHint: "e.g. revive 8 cold leads into conversations",
+    steps: [
+      { sms: "{Hi|Hey} {first}, we talked a while back about {address}. Circling back — are you still considering selling?", delayDays: 0 },
+      { sms: "Still happy to make you a cash offer on {address} if it's useful, {first}. Want me to put a number together?", delayDays: 4 },
+    ],
+  },
+  {
+    key: "cash_buyers", label: "Cash buyers", emoji: "💰",
+    blurb: "Source / warm up cash buyers", goalHint: "e.g. confirm buy-box for 15 active buyers",
+    steps: [
+      { sms: "{Hi|Hey} {first}, I've got off-market deals that may fit your buy box. Want me to send the next one that matches?", delayDays: 0 },
+      { sms: "{Quick one|Following up}, {first} — what's your ideal area and max price right now? I'll only send deals that fit.", delayDays: 3 },
+    ],
+  },
+  {
+    key: "nurture", label: "Nurture", emoji: "🤝",
+    blurb: "Gentle long-term follow-up", goalHint: "e.g. stay top-of-mind with 20 maybes",
+    steps: [
+      { sms: "{Hi|Hey} {first}, just checking in on {address}. Anything change on your end about possibly selling?", delayDays: 0 },
+      { sms: "No rush at all, {first} — if selling {address} ever crosses your mind, I'm around and happy to help.", delayDays: 14 },
+    ],
+  },
+  {
+    key: "custom", label: "Custom", emoji: "✏️",
+    blurb: "Start from a blank sequence", goalHint: "e.g. your target for this campaign",
+    steps: [{ sms: "", delayDays: 0 }],
+  },
+];
+
+export function purposeMeta(key?: string): CampaignPurpose | undefined {
+  return key ? CAMPAIGN_PURPOSES.find((p) => p.key === key) : undefined;
 }
 
 export type NumberHealth = { d10: string; label: string; sentToday: number; cap: number; tone: "good" | "warn" | "bad"; live: boolean };

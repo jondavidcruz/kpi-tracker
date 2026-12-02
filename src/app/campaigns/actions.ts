@@ -12,15 +12,15 @@ async function guard(): Promise<{ ok: boolean; name: string }> {
   return { ok: isManager(me), name: me?.name || "owner" };
 }
 
-export async function createCampaignAction(input: { name: string; steps: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: Partial<CampaignSchedule> }) {
+export async function createCampaignAction(input: { name: string; purpose?: string; goal?: string; steps: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: Partial<CampaignSchedule> }) {
   const g = await guard();
   if (!g.ok) return { ok: false, error: "no access" };
-  const c = await createCampaign({ name: input.name, steps: input.steps, varyWording: input.varyWording, perNumberCap: input.perNumberCap, schedule: input.schedule, createdBy: g.name });
+  const c = await createCampaign({ name: input.name, purpose: input.purpose, goal: input.goal, steps: input.steps, varyWording: input.varyWording, perNumberCap: input.perNumberCap, schedule: input.schedule, createdBy: g.name });
   revalidatePath("/campaigns");
   return { ok: true, id: c.id };
 }
 
-export async function saveCampaignAction(id: string, patch: { name?: string; steps?: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: CampaignSchedule }) {
+export async function saveCampaignAction(id: string, patch: { name?: string; purpose?: string; goal?: string; steps?: CampaignStep[]; varyWording?: boolean; perNumberCap?: number; schedule?: CampaignSchedule }) {
   const g = await guard();
   if (!g.ok) return { ok: false, error: "no access" };
   // keep legacy `template` in sync with step 0 so old readers still work

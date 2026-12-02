@@ -173,6 +173,34 @@ export async function deleteTimeOffEvent(eventId: string): Promise<void> {
   } catch (err) { console.error("[gcal] event delete error:", err); }
 }
 
+/** 🔍 Diagnose WHY the Google Calendar sync isn't producing events. Walks the exact chain the sync
+ * uses — credential → access token → Calendar API reachable → calendar resolves — and returns the
+ * first failing step with a human reason, so a silent "0 added" becomes an actionable message. */
+export async function gcalDiagnose(): Promise<{ ok: boolean; step: string; detail: string }> {
+  let sa: SA | null = null;
+  try { sa = serviceAccount(); } catch { /* bad JSON */ }
+  if (!sa?.client_email) return { ok: false, step: "credential", detail: "GOOGLE_SERVICE_ACCOUNT_JSON isn't set in the app — the service account that writes to Google Calendar is missing." };
+  if (!sa.private_key) return { ok: false, step: "credential", detail: `Service account ${sa.client_email} has no private_key in the JSON.` };
+  let tok: string;
+  try { tok = await token(); } catch (e) {
+    return { ok: false, step: "auth", detail: `Couldn't mint a Google token — the service-account key is almost certainly invalid, revoked, or malformed (the old key was rotated once). Reconnect it. (${String(e).slice(0, 160)})` };
+  }
+  // Real Calendar API call — reveals "API not enabled" / scope / permission problems.
+  try {
+    const res = await fetch("https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1", { headers: { Authorization: `Bearer ${tok}` } });
+    if (!res.ok) {
+      const body = (await res.text()).slice(0, 220);
+      const hint = /has not been used|disabled|SERVICE_DISABLED/i.test(body) ? "The Google Calendar API is not enabled on the service account's GCP project — enable it in the Cloud console." : res.status === 403 ? "The service account is authenticated but not authorized for Calendar (scope or API access)." : `Calendar API error (HTTP ${res.status}).`;
+      return { ok: false, step: "calendar-api", detail: `${hint} ${body}` };
+    }
+  } catch (e) { return { ok: false, step: "calendar-api", detail: `Calendar API unreachable: ${String(e).slice(0, 160)}` }; }
+  try {
+    const calId = await resolveCalendarId(tok, true);
+    if (!calId) return { ok: false, step: "calendar", detail: "Authenticated and Calendar API is reachable, but couldn't find or create the shared Time-Off calendar (the service account may be blocked from creating calendars)." };
+    return { ok: true, step: "ready", detail: `Connected ✓ — service account ${sa.client_email}, Time-Off calendar ${calId}.` };
+  } catch (e) { return { ok: false, step: "calendar", detail: `Calendar resolve/create failed: ${String(e).slice(0, 160)}` }; }
+}
+
 // ── Team HOLIDAYS on the shared calendar (Jon 2026-11-16: "holidays that are off should reflect on
 // our Google Calendar too"). Holiday days-off come from a different path than TimeOff — the federal
 // holiday list in lib/holidays.ts + manager overrides in Resource __holidays__ — so they need their

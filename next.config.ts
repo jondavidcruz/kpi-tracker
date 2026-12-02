@@ -16,6 +16,19 @@ const nextConfig: NextConfig = {
     // work", Jon 2026-10-15). Raised to 16mb to match the 15MB in-action guard.
     serverActions: { bodySizeLimit: "16mb" },
   },
+  // Keep non-app files (docs, scripts, scratch dirs, markdown, source maps) OUT of the
+  // serverless function bundles → smaller functions, less Function storage (Jon 2026-11-23
+  // cost pass). Route-glob keys, project-root value globs (see next docs output.md).
+  outputFileTracingExcludes: {
+    "**": [
+      "docs/**/*",
+      "scripts/**/*",
+      "_to_delete/**/*",
+      "warroom-vetted-buyers-build/**/*",
+      "**/*.md",
+      "**/*.map",
+    ],
+  },
   // Security headers (Jon 2026-10-07 "protect our data"): no embedding in
   // other sites (clickjacking), no MIME sniffing, no referrer leakage, and
   // browsers are told not to cache gated pages on shared machines.
