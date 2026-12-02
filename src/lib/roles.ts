@@ -41,13 +41,17 @@ export function positionLabel(key: string): string {
 // Hybrid reps — cross-trained on a SECOND scorecard (Jon, 2026-08-25: "so we
 // have more people capable of acquisitions"). The primary (User.position) keeps
 // driving goals, alerts, and missing-entry nags; the secondary role's KPIs are
-// OPTIONAL — they appear on /entry as an extra section and show on the daily
-// review when logged, but never alert. ONLY Marie is a hybrid right now: she
-// "floats between both offices" (Jon 2026-11-19), primary Dispositions + secondary
-// Acquisitions. (Sharyn = Dispositions ONLY — Jon 2026-11-19, removed her acquisitions
-// secondary. Michelle = Acquisitions ONLY — Jon 2026-09-28; no secondary.)
+// OPTIONAL — they show across the dashboard, /entry, the weekly report, the dispo
+// page and the KPI audit, but never trigger off-target alerts (so a rep isn't
+// double-nagged for the role they cover as backup).
+// Jon 2026-12-02: the acquisitions+dispositions team is now just Sharyn & Michelle,
+// and they help each other out — so BOTH carry BOTH scorecards. Sharyn stays primary
+// Dispositions + secondary Acquisitions; Michelle stays primary Acquisitions +
+// secondary Dispositions. (Marie kept floating both offices.)
 export const SECONDARY_POSITION: Record<string, string> = {
-  marie: "acquisitions", // primary stays Dispositions; floats both offices
+  marie: "acquisitions",     // primary Dispositions; floats both offices
+  sharyn: "acquisitions",    // primary Dispositions + secondary Acquisitions
+  michelle: "dispositions",  // primary Acquisitions + secondary Dispositions
 };
 
 /** The rep's cross-trained secondary scorecard, or null. Never equals their primary. */
