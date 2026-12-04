@@ -6,6 +6,7 @@ export interface PBSection { heading: string; body?: string; bullets?: string[];
 export interface Playbook {
   key: string; title: string; emoji: string; category: string; summary: string; sections: PBSection[];
   dept?: "acq" | "dispo";        // dispo-only plays are hidden from acquisitions reps (Jon 2026-11-10)
+  hideFrom?: string[];           // first names (lowercase) who should NOT see this play — an explicit exclusion gate for a "select people only" play (C-suite/owner always see it). Jon 2026-12-04
   pdfUrl?: string;               // the real document, viewable inline + downloadable
   pdfLabel?: string;             // link text for the PDF
   courseUrl?: string;            // in-app course-library link (e.g. /playbooks/land?doc=…)
@@ -20,7 +21,7 @@ export interface Playbook {
 // Team-facing playbook categories (shared with the whole company, Jon 2026-10-19).
 // NOTE: "Land Courses" is intentionally NOT here — those are our proprietary land
 // plays and live ONLY in the C-suite Land Master Plan (see LAND_COURSE_CATEGORY).
-export const PLAYBOOK_CATEGORIES = ["Deal Analysis", "Scripts & Outreach", "Our Contracts", "Real Closings (HUDs)", "Contracts & Terms", "Escrow & Closing", "Training Library"] as const;
+export const PLAYBOOK_CATEGORIES = ["Acquisitions", "Deal Analysis", "Scripts & Outreach", "Our Contracts", "Real Closings (HUDs)", "Contracts & Terms", "Escrow & Closing", "Training Library"] as const;
 
 // The proprietary land-course playbooks (John Duong infill / Hunter P. recreational /
 // Tyson Smith Lux goldmine + the market-research cheat sheet). Kept for ourselves —
@@ -151,8 +152,10 @@ export const PLAYBOOKS: Playbook[] = [
     ],
   },
   {
-    key: "k_land_dd_upland_wetland", title: "Upland vs Wetland — Land DD (Run Before Any Offer)", emoji: "🌲", category: "Deal Analysis",
-    summary: "The simple 3-check land process: how to tell in minutes if a parcel is buildable UPLAND (we offer) or WETLAND (we avoid) — before it ever goes to pricing. No land background needed.",
+    key: "k_land_dd_upland_wetland", title: "Upland vs Wetland — Land DD (Run Before Any Offer)", emoji: "🌲", category: "Acquisitions",
+    hideFrom: ["nicholas", "kyle"], // select land team only (Jon 2026-12-04: "all except Nicholas and Kyle")
+    courseUrl: "https://fathom.video/calls/908457955", courseLabel: "▶ Watch the training call (Jon Duong, Nov 19)",
+    summary: "The simple 3-check land process: how to tell in minutes if a parcel is buildable UPLAND (we offer) or WETLAND (we avoid) — before it ever goes to pricing. No land background needed. Watch Jon Duong's training call, then follow the 3 checks.",
     flow: [
       { emoji: "🏛️", label: "County wetland list" }, { emoji: "🛰️", label: "NWI mapper" },
       { emoji: "📊", label: "Zillow comps" }, { emoji: "🟢", label: "Upland → offer" },
