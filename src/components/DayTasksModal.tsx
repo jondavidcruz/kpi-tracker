@@ -5,7 +5,7 @@
 // • At the end of the shift (each person's real shift end — Nick & Kyle finish at
 //   12:00 PM), pop up again to make sure the day's tasks actually got done.
 // Each popup dismisses once per day (localStorage). Leadership (Jon/Enrico/
-// Viktoriia/Marie) also see the shared 🏛 Leadership queue in both popups.
+// Viktoriia) also see the shared 🏛 Leadership queue in both popups.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Task = { id: string; title: string; due: string };

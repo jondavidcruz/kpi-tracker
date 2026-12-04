@@ -96,7 +96,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
   const outageByDay = new Map<string, typeof outages>();
   for (const o of outages) { const k = `${o.userId}|${o.date}`; const a = outageByDay.get(k) ?? []; a.push(o); outageByDay.set(k, a); }
   const outageMin = (uid: string, d: string) => (outageByDay.get(`${uid}|${d}`) ?? []).reduce((s, o) => s + Math.max(0, o.endMin - o.startMin), 0);
-  // Track everyone the company pays (incl. Marie, who is also an admin) — skip
+  // Track everyone the company pays (incl. admins) — skip
   // only the owner (Jon) and part-timers (Ethan, irregular schedule).
   const active = users.filter((u) => u.active && !u.irregularSchedule && u.name.trim().split(/\s+/)[0]?.toLowerCase() !== "jon");
   const profByUser = new Map(profiles.map((p) => [p.userId ?? "", p]));
@@ -111,7 +111,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
   const editOutages = editTarget ? outages.filter((o) => o.userId === editUserId && o.date === editDate) : [];
   const hhmmOf = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: settings.orgTimezone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(at));
 
-  // Non-C-suite edits (Marie) wait here for Jon/Viktoriia sign-off.
+  // Non-C-suite edits wait here for Jon/Viktoriia sign-off.
   const meCsuite = isCSuitePerson(me);
   const editLog = meCsuite ? await readTimecardEdits() : [];
   const pendingEdits = editLog.filter((e) => !e.verifiedBy).slice(0, 20);
@@ -132,7 +132,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
         } />
       <DstReminder />
 
-      {/* 🔍 Time edits awaiting C-suite sign-off (Marie can edit; leaders verify) */}
+      {/* 🔍 Time edits awaiting C-suite sign-off (non-C-suite can edit; leaders verify) */}
       {meCsuite && pendingEdits.length > 0 && (
         <Card className="border-l-4 border-indigo-400 p-4">
           <div className="mb-1.5 text-sm font-bold text-slate-800">🔍 Time edits awaiting your sign-off ({pendingEdits.length})</div>
@@ -188,14 +188,14 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
           <p className="mt-1.5 text-[11px] text-slate-400">🔴 rows = on the clock past shift with no KPI saves, buyer edits, or logged touches in the system — worth a conversation. (CRM dials/texts sync daily without timestamps, so pure phone work won&apos;t show here.)</p>
         </Card>
       )}
-      {showPay && <p className="text-xs text-slate-400">Semi-monthly: paid on the <strong>15th</strong> and the <strong>last day</strong> of each month (periods 1–15 & 16–end). Pay = paid hours × hourly rate + bonuses − discrepancies. Salaried management (Marie) is paid a flat daily rate Mon–Fri regardless of the clock; her actual hours are tracked beside as a check, and days/weeks under her flat hours are flagged.</p>}
+      {showPay && <p className="text-xs text-slate-400">Semi-monthly: paid on the <strong>15th</strong> and the <strong>last day</strong> of each month (periods 1–15 & 16–end). Pay = paid hours × hourly rate + bonuses − discrepancies.</p>}
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <div className="mb-1.5 font-bold">📋 Pay policy (whole team)</div>
         <ul className="space-y-1 text-[13px]">
           <li>🍽️ <strong>Lunch is unpaid</strong> — and there&apos;s <strong>no lunch break on Fridays</strong> (short day).</li>
           <li>☕ <strong>One paid break, up to 15 minutes a day.</strong> Anything past 15 minutes — or any extra break — is unpaid.</li>
-          <li>🌅 <strong>Clocking in early is unpaid.</strong> Pay starts at the scheduled shift start (9:00 AM; Marie 1:00 PM) — time before that doesn&apos;t count.</li>
+          <li>🌅 <strong>Clocking in early is unpaid.</strong> Pay starts at the scheduled shift start — time before that doesn&apos;t count.</li>
           <li>🌙 <strong>Staying past end of shift is unpaid.</strong> Pay stops at the scheduled shift end — extra time after isn&apos;t counted.</li>
         </ul>
         <div className="mt-1.5 text-[11px] text-amber-700">These rules are applied automatically to the Paid column below. &ldquo;Worked&rdquo; shows raw clock time; &ldquo;Paid&rdquo; is what we pay after the policy.</div>
@@ -411,7 +411,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
               );
             })()}
 
-            {/* Summary — Auto (clock) vs Marie's entered hours, then $ for leadership */}
+            {/* Summary — Auto (clock) vs manager-entered hours, then $ for leadership */}
             <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
               <span className="text-slate-500">Clock-tracked <strong className="tabular-nums text-slate-700">{fmtHours(autoPaidH)}</strong></span>
               <span>Paid hours <strong className="tabular-nums">{fmtHours(paidH)}</strong> <span className="text-[11px] font-semibold text-slate-400">= {paidH.toFixed(2)} hrs</span><span className="ml-1 text-[11px] text-slate-400">{flatH != null ? "(flat M–F)" : manualH != null ? "(entered)" : "(auto)"}</span></span>
@@ -445,7 +445,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
               );
             })()}
 
-            {/* Marie's entered hours (source of truth for pay) */}
+            {/* Manager-entered hours (source of truth for pay) */}
             <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
               {flatH != null ? (
                 <div className="rounded-lg ring-1 ring-slate-200 p-2.5">
@@ -454,7 +454,7 @@ export default async function TimecardPage({ searchParams }: { searchParams: Pro
                 </div>
               ) : (
               <form action={savePayHours} className="rounded-lg ring-1 ring-slate-200 p-2.5">
-                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Paid hours for this period (Marie)</div>
+                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Paid hours for this period (manager-entered)</div>
                 <input type="hidden" name="userId" value={u.id} />
                 <input type="hidden" name="periodKey" value={period.key} />
                 <div className="flex flex-wrap items-end gap-2">

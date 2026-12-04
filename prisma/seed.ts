@@ -33,13 +33,13 @@ const KPIS = [
   { key: "acq_signed_listing", name: "Signed — Listing", emoji: "🖊️", category: "green", unit: "count", scope: "per_rep", roleKey: "listings", cadence: "daily", goalValue: null, goalKind: "tracked", active: false, definition: "Contracts signed as a Listing. Retired 2026-07-06 — listings no longer tracked." },
   { key: "acq_signed_creative", name: "Signed — Creative", emoji: "🖊️", category: "green", unit: "count", scope: "per_rep", roleKey: "acquisitions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Contracts signed as a Creative deal." },
 
-  // ===== Dispositions (Sharyn, Marie) =====
+  // ===== Dispositions (Sharyn) =====
   { key: "deals_comped", name: "Deals Comped", emoji: "💰", category: "blue", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Deals we ran comps on." },
-  { key: "buyers_contacted", name: "Buyers Contacted", emoji: "📇", category: "blue", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: 80, goalKind: "at_least", definition: "Buyers reached out to. Base = Marie (25h); Sharyn target 140." },
+  { key: "buyers_contacted", name: "Buyers Contacted", emoji: "📇", category: "blue", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: 80, goalKind: "at_least", definition: "Buyers reached out to. Sharyn target 140." },
   { key: "dev_conversations", name: "Buyer Conversations", emoji: "💬", category: "blue", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Real conversations with buyers of any type — developers, builders, fix & flippers (call ≥1 min or substantive back-and-forth). MANUAL entry." },
   { key: "new_buyers", name: "New Buyers Added", emoji: "➕", category: "green", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: 2, goalKind: "at_least", definition: "New qualified cash buyers added. ~ proven buyers-qualified." },
   { key: "deals_under_contract", name: "Deals Under Contract", emoji: "📑", category: "yellow", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Active deals currently being marketed." },
-  { key: "deals_sold", name: "Deals Sent to Buyers", emoji: "📤", category: "green", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: 2, goalKind: "at_least", definition: "Number of buyers we sent the deal to for review (interested buyers). Base = Marie; Sharyn target 4." },
+  { key: "deals_sold", name: "Deals Sent to Buyers", emoji: "📤", category: "green", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: 2, goalKind: "at_least", definition: "Number of buyers we sent the deal to for review (interested buyers). Sharyn target 4." },
   { key: "buyer_offers_received", name: "Buyer Offers Received", emoji: "📥", category: "green", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Offers received back from buyers on our deals." },
   { key: "contracts_assigned", name: "Contracts Assigned", emoji: "🏁", category: "green", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Deals we got assigned/sold to a buyer (closed assignment)." },
   { key: "deals_comped", name: "Deals Comped", emoji: "💰", category: "blue", unit: "count", scope: "per_rep", roleKey: "dispositions", cadence: "daily", goalValue: null, goalKind: "tracked", definition: "Deals we ran comps on." },
@@ -80,7 +80,6 @@ const USERS = [
   { name: "Ethan", email: "ethan@example.com", role: "rep", position: "listings", irregularSchedule: true, active: false, note: "DEACTIVATED 2026-07-06 — no longer uses the War Room; listings not actively worked. Kept (inactive) for history; reactivate in Admin if needed." },
   { name: "Irish", email: "irish@example.com", role: "rep", position: "cc_lm", note: "Hybrid cold caller + lead manager (25h/wk). Stretch goal: 3 appts/day." },
   { name: "Sharyn", email: "sharyn@example.com", role: "rep", position: "dispositions", note: "" },
-  { name: "Marie", email: "marie@example.com", role: "manager", position: "dispositions", note: "Manager access + own Dispositions scorecard." },
   { name: "Jon", email: "jon@example.com", role: "admin", position: "", note: "Owner/admin — not on a KPI scorecard (off acquisitions; excluded from KPI reports)." },
 ];
 
@@ -93,12 +92,11 @@ const TARGETS = [
   { userName: "Michelle", kpiKey: "acq_talk_time", goalValue: 90 * 60 }, // 1:30
   // Ethan (part-time, irregular) — gentle
   { userName: "Ethan", kpiKey: "offers_made", goalValue: 1 },
-  // Sharyn (37h) — proven ~2x Marie
+  // Sharyn (37h)
   { userName: "Sharyn", kpiKey: "buyers_contacted", goalValue: 140 },
   { userName: "Sharyn", kpiKey: "new_buyers", goalValue: 3 },
   { userName: "Sharyn", kpiKey: "deals_sold", goalValue: 4 },
-  // Marie (25h) — base goals fit; explicit for clarity
-  { userName: "Marie", kpiKey: "buyers_contacted", goalValue: 80 },
+
 ];
 
 async function main() {

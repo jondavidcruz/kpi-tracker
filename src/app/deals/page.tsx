@@ -44,8 +44,9 @@ export default async function DealsPage({
   const today = todayStr(settings.orgTimezone);
   const canClose = !!me && (isManager(me) || me.position === "dispositions");
   // 💵 Deal money (prices, offers, profit) is visible only to managers + the
-  // Dispositions team (Marie, Sharyn) — hidden from acquisitions + new reps
-  // (Jon 2026-10-15: "hide deals money from new reps; deals can be shown to Marie and Sharyn").
+  // Dispositions team (Sharyn, + Michelle secondary) — hidden from acquisitions + new reps
+  // (Jon 2026-10-15: "hide deals money from new reps; deals can be shown to dispositions").
+
   const seeDealMoney = !!me && (isManager(me) || me.position === "dispositions");
   // Markets & Buyers: surface vetted buyers whose target areas match each deal's address.
   // Read-only — REI Reply stays the CRM; this is just a "who do we already know here?" hint.

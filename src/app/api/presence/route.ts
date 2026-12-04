@@ -10,11 +10,11 @@ import { sendTimecardChat } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 
-// Tag Marie in the Timecard Google Chat space so she's pinged to review disconnects.
-// Google Chat webhooks only resolve an @mention by NUMERIC user id — an email renders
-// as plain text. Set MARIE_CHAT_MENTION in Vercel to "<users/123456789>" (her numeric id)
-// to make it actually ping her; until then we post a readable "@Marie" tag.
-const MARIE_MENTION = process.env.MARIE_CHAT_MENTION || "*@Marie (rosemae08@gmail.com)*";
+// Optionally tag a reviewer in the Timecard Google Chat space to review disconnects.
+// (Marie, the previous reviewer, left 2026-12-04 — role unassigned.) Google Chat
+// webhooks only resolve an @mention by NUMERIC user id, so set DISCONNECT_CHAT_MENTION
+// in Vercel to "<users/123456789>" to actually ping someone; empty = post with no tag.
+const DISCONNECT_MENTION = process.env.DISCONNECT_CHAT_MENTION || process.env.MARIE_CHAT_MENTION || "";
 
 /** Live availability board data — polled by the Schedule page's PresenceBoard. */
 export async function GET() {
@@ -62,7 +62,7 @@ export async function GET() {
     });
 
   // Disconnect alerts: a rep who dropped mid-shift with NO logged power/internet outage
-  // gets a one-time Chat alert (tag Marie); when they return, a follow-up to confirm.
+  // gets a one-time Chat alert (optionally tagging a reviewer); when they return, a follow-up to confirm.
   // updateMany acts as an atomic guard so concurrent polls only fire once.
   const stateById = new Map(people.map((p) => [p.id, p.state]));
   for (const u of users) {
@@ -72,14 +72,14 @@ export async function GET() {
     if (dropped && !u.dropAlertedAt) {
       const won = await db.user.updateMany({ where: { id: u.id, dropAlertedAt: null }, data: { dropAlertedAt: now } });
       if (won.count === 1) {
-        await sendTimecardChat(`🔴 *${u.name} disconnected — unknown reason.* Dropped off mid-shift with no power/internet outage logged. ${MARIE_MENTION} — confirm with them when they're back whether it was a power or internet outage, and log it.`).catch(() => {});
+        await sendTimecardChat(`🔴 *${u.name} disconnected — unknown reason.* Dropped off mid-shift with no power/internet outage logged. ${DISCONNECT_MENTION ? DISCONNECT_MENTION + " — " : ""}Confirm with them when they're back whether it was a power or internet outage, and log it.`).catch(() => {});
       }
     } else if (!dropped && u.dropAlertedAt) {
       const won = await db.user.updateMany({ where: { id: u.id, dropAlertedAt: { not: null } }, data: { dropAlertedAt: null } });
       if (won.count === 1) {
         const back = stateById.get(u.id);
         if (back === "online" || back === "break" || back === "lunch" || back === "meeting" || back === "appointment" || back === "errand" || back === "training" || back === "bathroom") {
-          await sendTimecardChat(`🟢 *${u.name} is back online* after a disconnect. ${MARIE_MENTION} — confirm if it was a power or internet outage and log it on their record.`).catch(() => {});
+          await sendTimecardChat(`🟢 *${u.name} is back online* after a disconnect. ${DISCONNECT_MENTION ? DISCONNECT_MENTION + " — " : ""}Confirm if it was a power or internet outage and log it on their record.`).catch(() => {});
         }
       }
     }

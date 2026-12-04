@@ -36,7 +36,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   if (!allowed) return <Card className="p-10 text-center text-slate-400">Conversations live inside the Seller CRM (acquisitions + managers).</Card>;
   const manager = isManager(me!);
   // 👁 who sees the WHOLE team inbox (every call/text/email): managers + the
-  // full-access reps (Sharyn/Michelle/Marie/Viktoriia). Jon 2026-10-13: Sharyn
+  // full-access reps (Sharyn/Michelle/Viktoriia). Jon 2026-10-13: Sharyn
   // & co. couldn't see all calls here — now they can.
   const canSeeAll = canManageAllLeads(me!);
   const sp = await searchParams;

@@ -30,7 +30,7 @@ export const LAND_COURSE_CATEGORY = "Land Courses";
 export const PLAYBOOKS: Playbook[] = [
   {
     key: "k_dispo_sell_land_then_sign", title: "Dispositions SOP — Sell Land Then Sign", emoji: "🎯", category: "Scripts & Outreach", dept: "dispo",
-    summary: "The full Marie & Sharyn playbook for an uncontracted land deal: vet developers with the interview cards, send the deal to developers + buyer agents, work the follow-up tracker on the deal until you know what they'll pay, then go back to the seller and get it signed.",
+    summary: "The full Sharyn playbook for an uncontracted land deal: vet developers with the interview cards, send the deal to developers + buyer agents, work the follow-up tracker on the deal until you know what they'll pay, then go back to the seller and get it signed.",
     flow: [
       { emoji: "📥", label: "Deal lands (no buyer yet)" }, { emoji: "🔎", label: "Vet developers (interview)" }, { emoji: "📤", label: "Send to devs + buyer agents" },
       { emoji: "📇", label: "Work the follow-up tracker" }, { emoji: "💵", label: "Learn what they'll pay" }, { emoji: "✍️", label: "Back to seller → sign" },
@@ -73,11 +73,11 @@ export const PLAYBOOKS: Playbook[] = [
     ],
   },
   {
-    key: "k_dispo_team_operating", title: "Dispositions — How Sharyn & Marie Run It Together", emoji: "👥", category: "Scripts & Outreach", dept: "dispo",
-    summary: "The operating system for dispo: one source of truth (the War Room — no more Excel), a clear lane for each person, a daily cadence, and handoffs so dispo keeps running even if one of you is out.",
+    key: "k_dispo_team_operating", title: "Dispositions — How Sharyn Runs It", emoji: "👥", category: "Scripts & Outreach", dept: "dispo",
+    summary: "The operating system for dispo: one source of truth (the War Room — no more Excel), two clear lanes (outreach + posting/data), a daily cadence, and backup coverage so dispo keeps running even when Sharyn is out.",
     flow: [
-      { emoji: "🗂", label: "One source of truth: the War Room" }, { emoji: "📞", label: "Sharyn: outreach & phones" }, { emoji: "🗃", label: "Marie: data & organization" },
-      { emoji: "🔁", label: "Daily sync" }, { emoji: "🤝", label: "Cover each other" },
+      { emoji: "🗂", label: "One source of truth: the War Room" }, { emoji: "📞", label: "Sharyn: outreach & phones" }, { emoji: "🗃", label: "Posting & data (unassigned)" },
+      { emoji: "🔁", label: "Daily cadence" }, { emoji: "🤝", label: "Backup coverage" },
     ],
     stats: [
       { value: "1", label: "source of truth (no Excel)" }, { value: "2", label: "lanes, one team" }, { value: "/dispo", label: "where everything lives" }, { value: "0", label: "deals that fall through" },
@@ -94,26 +94,26 @@ export const PLAYBOOKS: Playbook[] = [
       { heading: "📞 Sharyn's lane — Outreach & systems", bullets: [
         "Make the calls: developer follow-ups, buyer-agent calls in the deal's area.",
         "Work the follow-up sequence until you get a YES/NO — use 📞 Touch so the next follow-up is auto-set.",
-        "Arm the sends (offer packets, cascade) — you pull the trigger after Marie confirms the info is right.",
+        "Arm the sends (offer packets, cascade) — you pull the trigger after the deal's intake info is confirmed right.",
         "Own the systems: keep the process tight, flag anything broken.",
       ] },
-      { heading: "🗃 Marie's lane — Data & organization", bullets: [
+      { heading: "🗃 Posting & data lane (unassigned) — Data & organization", bullets: [
         "Every deal has complete intake (acreage, access, utilities, features) so Smart Match can find buyers.",
         "Every deal is marketed — run the 📣 Marketing checklist on each one (active + passive channels).",
         "Keep the boards clean: vet the developer pool, move cards to the right stage, no duplicates.",
         "Keep the team in sync — you're the organizer; make sure nothing is sitting unassigned.",
       ] },
       { heading: "🔁 Daily cadence (both of you)", bullets: [
-        "START of day: open Dispo CRM → 👥 Team tab. Sharyn works her lane (calls/follow-ups due), Marie works hers (data gaps, marketing). Clear the red (overdue) first.",
+        "START of day: open Dispo CRM → 👥 Team tab. Sharyn works the outreach lane (calls/follow-ups due); the posting & data lane (data gaps, marketing) is worked by whoever covers it. Clear the red (overdue) first.",
         "MIDDAY: 5-min sync — what's stuck, what needs a handoff, any deal going cold.",
         "END of day: no follow-up left overdue; every new deal has intake done + buyers lined up; log what happened in the deal's notes (not your memory).",
       ], tip: "The 👥 Team tab IS your to-do list. If both lanes are empty, dispo is caught up." },
-      { heading: "🤝 Covering each other (so we never go down)", body: "Because everything is in the War Room and both of you can see both lanes, either of you can pick up the other's work on a sick day. If Sharyn is out, Marie works the overdue follow-ups from the Team tab (the next-follow-up dates + notes are all there). If Marie is out, Sharyn keeps intake + marketing moving. Nothing lives only in one person's head or spreadsheet." },
+      { heading: "🤝 Backup coverage (so we never go down)", body: "Because everything is in the War Room, dispo doesn't live in one person's head. If Sharyn is out, Michelle (her dispo backup) works the overdue follow-ups from the Team tab — the next-follow-up dates + notes are all there. Nothing lives only in one person's head or a spreadsheet." },
       { heading: "🚫 What stops today", bullets: [
         "Separate Excel sheets for buyers / agents / follow-ups — gone. One place.",
         "\"I'll remember to follow up\" — no. Set the next follow-up in the tracker.",
         "Guessing who owns a deal — the Team tab shows whose lane each task is in.",
-        "Sending an offer packet with wrong info — Marie confirms the details, Sharyn sends. Developers are our partners; we don't look sloppy.",
+        "Sending an offer packet with wrong info — confirm the deal's details first, then send. Developers are our partners; we don't look sloppy.",
       ] },
     ],
   },
@@ -455,7 +455,7 @@ export const PLAYBOOKS: Playbook[] = [
       { heading: "Market research (by ZIP)", bullets: ["Zillow: lots SOLD last 30 days at $50k+ per zip — count them; more sold = active builder demand.", "Satellite pass: look for the house–lot–house pattern (scattered vacant lots inside built-out streets).", "New-construction check: homes built this year per zip = builder activity (this is the ONLY reliable signal in Texas — TX is a non-disclosure state, so Zillow sold counts undercount).", "Builder permit density heat map (John's tool) as the third source when available."] },
       { heading: "Our confirmed infill markets", bullets: ["Nashville: 37013 (Antioch), 37115 (Madison) + 37138/37086/37167 · sniper: 37027 Brentwood, 37220 Oak Hill", "Houston: 77016, 77026, 77051 + 77028/77033 · gentrifying: 77004/77020/77021 · acreage: 77433/77429/77327", "Atlanta: 30327 (Tuxedo/Mt. Paran) + 30305/30342 — Goodwin buy box", "Charlotte Phase 2 (buyers first): 28205/06/08/16 + 28209/28211"] },
       { heading: "Offer math", body: "Start from the BUYER, not the seller: buyer's box price − our target fee − closing = max offer. Dalamar pays sub-$120k for 0.2ac+ Nashville lots and buys 10–40 lot packages; Goodall pays ~$50k/ac on 15+ ac within 50 miles of Nashville. Know the box before you make the call.", tip: "Buyers first, always. A lot without a matching buy box is a comp exercise, not a deal." },
-      { heading: "Dispo", body: "Run the buyer cascade tool top-down (best-fit buyer first, never blast). Sharyn/Marie capture new builder boxes daily — permits, new-construction listings, cold list, builder calls." },
+      { heading: "Dispo", body: "Run the buyer cascade tool top-down (best-fit buyer first, never blast). Sharyn capture new builder boxes daily — permits, new-construction listings, cold list, builder calls." },
     ],
   },
   {

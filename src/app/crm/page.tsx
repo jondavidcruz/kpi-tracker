@@ -144,7 +144,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
     { tags: { contains: "hot", mode: "insensitive" } },
     { contact: { tags: { contains: "hot", mode: "insensitive" } } },
   ] });
-  // 🔎 Deep search (Jon 2026-10-20: Marie needs to find "waterfront" land): besides
+  // 🔎 Deep search (Jon 2026-10-20: dispo needs to find "waterfront" land): besides
   // name/phone/email, also match the property ADDRESS, the lead's NOTES & activity,
   // and the discovery/land answers (where features like "waterfront" live). One
   // parameterized raw query collects those opp ids; the field search below is the
@@ -269,7 +269,7 @@ export default async function CrmPage({ searchParams }: { searchParams: Promise<
   const cardOids = opps.map((o) => o.id);
   // ✋ last REAL human touch (Jon 2026-10-27) — note/call/text/email/task/appt/stage, no auto/system.
   // Query by CONTACT, not opp: many calls/texts are logged with oppId:"" (dialer, SMS receipts,
-  // inbound) so an opp-only match wrongly showed "never touched" after Marie worked the lead
+  // inbound) so an opp-only match wrongly showed "never touched" after a rep worked the lead
   // (Jon 2026-10-29). We match the event to the opp OR to the opp's contact.
   const TOUCH_KINDS = ["note", "call", "sms", "email", "task", "appt", "stage"];
   const [recentSms, readRow, touchByContact, touchByOpp] = await Promise.all([

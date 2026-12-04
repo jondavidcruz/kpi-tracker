@@ -15,7 +15,7 @@ const ROOMS: { key: string; label: string; job: string }[] = [
   { key: "acquisitions", label: "Acquisitions", job: "Offers in motion (made / captured / negotiating)" },
   { key: "dispositions", label: "Dispositions", job: "Buyer/developer sourcing + 'to research' lists for the dispo team" },
   { key: "kpi", label: "KPI", job: "One compact end-of-day KPI snapshot" },
-  { key: "leadership", label: "Leadership", job: "Friday leadership-call notes (C-suite + Marie)" },
+  { key: "leadership", label: "Leadership", job: "Friday leadership-call notes (C-suite)" },
   { key: "phonehealth", label: "Phone Health", job: "Number rotation + text deliverability" },
   { key: "receipts", label: "Receipts", job: "PDF receipts from subscriptions" },
   { key: "directrei", label: "Direct REI", job: "Direct REI AI updates + qualified-lead reporting" },

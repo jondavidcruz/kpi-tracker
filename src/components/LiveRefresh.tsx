@@ -1,6 +1,6 @@
 "use client";
 // 🔄 Near-real-time board sync (Jon 2026-10-24: "when a lead moves it should show
-// on everyone's screen without a refresh — Marie had to reload to see a lead that
+// on everyone's screen without a refresh — a rep had to reload to see a lead that
 // moved 30 min ago"). Soft-refreshes the server data on an interval (React keeps
 // client state, so it's not a full page reload) and immediately when the tab is
 // re-focused. No websockets — low-risk and works on every board.

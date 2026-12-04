@@ -1,5 +1,5 @@
 // 📄 Buyer-safe property details sheet → print to PDF (Jon 2026-10-26). A standalone HTML
-// document (route handler, no app shell) so Marie opens it for a deal and prints straight to a
+// document (route handler, no app shell) so a rep opens it for a deal and prints straight to a
 // PDF to attach to the offer packet. Shows ONLY property/land characteristics + features —
 // every field marked `sensitive` (seller motivation, their price, offers, urgency…) is left
 // out, and there is NO asking price.

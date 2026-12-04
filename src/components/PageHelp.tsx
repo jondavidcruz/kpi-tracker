@@ -83,7 +83,7 @@ const HELP: Record<string, Topic> = {
     intro: "Semi-monthly pay (15th & last day), day-by-day per person.",
     steps: [
       "Each person's days show worked vs paid hours; weekly subtotals roll them up.",
-      "Marie's entered hours are what pays; clock-tracked hours show beside with a variance flag.",
+      "Manager-entered hours are what pays; clock-tracked hours show beside with a variance flag.",
       "Add bonuses (with a reason) and a discrepancy/clawback if needed.",
       "Use ← → to move between pay periods.",
     ],
@@ -108,7 +108,7 @@ const HELP: Record<string, Topic> = {
       "The Buy box column shows deal/build type, price, and areas at a glance.",
       "New buyers are added in Buyer Research first; set a buyer's Status back to a working stage to send them there.",
     ],
-    tip: "Restricted to Sharyn, Marie, Viktoriia, and Jon.",
+    tip: "Restricted to Sharyn, Michelle, Viktoriia, and Jon.",
   },
   "/vetting": {
     title: "Buyer Research",
@@ -321,7 +321,7 @@ const HELP: Record<string, Topic> = {
     steps: [
       "Each alert is a missed goal. Add why it happened and the fix.",
       "Resolve it once addressed — every closed alert is a documented decision.",
-      "Marie should clear these by end of day (7 PM).",
+      "A manager should clear these by end of day (7 PM).",
     ],
   },
   "/call-scoring": {

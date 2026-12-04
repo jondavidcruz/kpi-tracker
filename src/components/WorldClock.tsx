@@ -11,7 +11,7 @@ const ZONES: { abbr: string; flag?: string; zone: string; tz: string; states: st
   { abbr: "PT", zone: "Pacific", tz: "America/Los_Angeles", states: "California", short: "CA" },
   { abbr: "CT", zone: "Central", tz: "America/Chicago", states: "Texas · Tennessee · Oklahoma", short: "TX·TN·OK" },
   { abbr: "ET", zone: "Eastern", tz: "America/New_York", states: "Florida", short: "FL" },
-  { abbr: "PH", flag: "🇵🇭", zone: "Philippines", tz: "Asia/Manila", states: "Manila — Marie & Sharyn", short: "Team PH" },
+  { abbr: "PH", flag: "🇵🇭", zone: "Philippines", tz: "Asia/Manila", states: "Manila — Sharyn & Michelle", short: "Team PH" },
 ];
 
 const LS_KEY = "wr_worldclock_open";

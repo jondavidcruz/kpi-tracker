@@ -153,7 +153,7 @@ export async function evaluateAndRecordAlerts(
         } else if (existing.status === "resolved") {
           // Only AUTO-recovered alerts reopen when the number slips again. A
           // manually justified/resolved miss stays resolved — the number is still
-          // a miss (Marie documented WHY); reopening would erase her resolution.
+          // a miss (a manager documented WHY); reopening would erase the resolution.
           const autoRecovered = existing.resolvedBy === "auto" || existing.resolutionCategory === "recovered";
           if (autoRecovered) {
             await db.alert.update({
@@ -434,12 +434,12 @@ export async function generateMissingEntryAlerts(date: string): Promise<NewAlert
   return created;
 }
 
-// --- Missing-KPI email to the manager (Marie) --------------------------------
+// --- Missing-KPI email to the managers -------------------------------------
 
 /**
- * EOD email to the managers (Marie + Jon): who hasn't logged their KPIs today,
+ * EOD email to the managers (Jon + leadership): who hasn't logged their KPIs today,
  * or whose data isn't recording. Lists each rep and the KPIs still blank so
- * Marie can chase before end of day. Weekdays only.
+ * a manager can chase before end of day. Weekdays only.
  */
 export async function sendMissingKpiEmail(date: string): Promise<boolean> {
   const dow = new Date(date + "T12:00:00Z").getUTCDay();
@@ -491,7 +491,6 @@ export async function sendMissingKpiEmail(date: string): Promise<boolean> {
 export const SHIFT_START_HOURS: { match: string; startHour: (dow: number) => number | null }[] = [
   { match: "michelle", startHour: (d) => (d >= 1 && d <= 5 ? 8 : null) },  // Mon–Fri 8am
   { match: "sharyn", startHour: (d) => (d >= 1 && d <= 5 ? 8 : null) },     // Mon–Fri 8am
-  { match: "marie", startHour: (d) => (d >= 1 && d <= 4 ? 12 : d === 5 ? 8 : null) }, // Mon–Thu 12pm, Fri 8am
 ];
 
 /** Start-of-shift nudge: email scheduled reps whose shift starts in this `slot`
@@ -529,7 +528,7 @@ export async function sendShiftStartSpeedReminders(date: string, slot: "am" | "p
 
 /** Post-lunch re-check nudge (Mon–Thu, ~1:30pm PT cron): the morning crew works
  *  through the 12–1 lunch, so anyone without a speed test since 12:30 PM gets a
- *  "back from lunch — re-test" email. Marie starts at noon Mon–Thu, so her
+ *  "back from lunch — re-test" email. Reps on a later start, so their
  *  start-of-shift test already covers the afternoon (no double nag). Friday has
  *  no lunch break (team releases at 2pm) — no afternoon check that day. */
 export async function sendPostLunchSpeedReminders(date: string, laDow: number): Promise<number> {
@@ -564,8 +563,8 @@ export async function sendPostLunchSpeedReminders(date: string, laDow: number): 
   return sent;
 }
 
-/** EOD check: any alerts still open (un-justified) today → remind Marie + Jon to
- *  justify & resolve them before wrapping up. Marie should have these done by 7pm. */
+/** EOD check: any alerts still open (un-justified) today → remind the managers to
+ *  justify & resolve them before wrapping up. These should be done by 7pm. */
 export async function sendAlertJustificationReminder(date: string): Promise<boolean> {
   const open = await db.alert.findMany({
     where: { status: "open", date },
@@ -597,7 +596,7 @@ export async function sendDailyDigest(date: string, opts?: { chat?: boolean; ema
     db.alert.findMany({ where: { status: "open", date }, orderBy: [{ severity: "asc" }], include: { kpi: true, user: true } }),
     db.alert.findMany({ where: { status: "resolved", date }, include: { kpi: true, user: true } }),
   ]);
-  // Resolved alerts with a written justification (what Marie entered at EOD).
+  // Resolved alerts with a written justification (what a manager entered at EOD).
   const justified = resolvedAll.filter((a) => a.resolutionNote || a.correctiveAction);
   if (open.length === 0 && justified.length === 0) return false;
 

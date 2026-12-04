@@ -24,8 +24,8 @@ export default async function CrmActivityStrip() {
   const ranked = rows
     .map((r) => ({ ...r, name: nameById.get(r.userId) ?? "—" }))
     // Jon 2026-10-04: the strip is for coaching the PH team — hide Jon (and
-    // anyone else) so only Michelle, Sharyn, and Marie show.
-    .filter((r) => ["michelle", "sharyn", "marie"].includes(r.name.trim().split(/\s+/)[0]?.toLowerCase() ?? ""))
+    // anyone else) so only Michelle and Sharyn show.
+    .filter((r) => ["michelle", "sharyn"].includes(r.name.trim().split(/\s+/)[0]?.toLowerCase() ?? ""))
     .sort((a, b) => b.total - a.total)
     // One row per person: a recreated user account can leave a stale duplicate
     // row for the same day (Jon 2026-10-07: "why is Sharyn in here twice?").

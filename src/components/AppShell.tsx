@@ -67,7 +67,7 @@ export default async function AppShell({ children }: { children: React.ReactNode
   const timecard = payroll; // Payroll is leadership-only (Jon, Viktoriia, Enrico)
   const csuite = canAccessCSuite(me); // C-Suite group — Jon, Enrico, Viktoriia only
   const trainFirst = me.name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const training = manager || ["michelle", "marie", "sharyn"].includes(trainFirst); // can view the Training Portal
+  const training = manager || ["michelle", "sharyn"].includes(trainFirst); // can view the Training Portal
   const todayYmd = new Date().toISOString().slice(0, 10);
   const [newTickets, newSuggestions, openOffboarding, dueTasks] = await Promise.all([
     manager ? db.ticket.count({ where: { status: "new" } }) : Promise.resolve(0),

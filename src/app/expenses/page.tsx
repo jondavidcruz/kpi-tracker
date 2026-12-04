@@ -74,7 +74,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
   try { if (stackRow?.description) stackStore = JSON.parse(stackRow.description) as StackStore; } catch { stackStore = { items: [] }; }
 
   // Per-person payroll SEED, computed from the roster's own pay rates (teamProfile.payScale — the same
-  // source the payday email uses). Hourly → rate × hours/day × 5 days × (52/12). Flat-hours people (Marie)
+  // source the payday email uses). Hourly → rate × hours/day × 5 days × (52/12). Flat-hours people (if any)
   // use their flat daily hours; everyone else defaults to 8h/day (Jon edits any of it). Salaried people
   // (a plain $ amount, no "/hr") seed at that monthly number. Jon (owner) is the variable CEO draw below.
   const WEEKS_PER_MONTH = 52 / 12;

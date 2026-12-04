@@ -35,7 +35,7 @@ async function diag() {
 // monitor (UptimeRobot / Better Uptime) can watch it for true 24/7 coverage, and the
 // scheduled Comms Guardian task curls it to verify + alert. `?force=1` bypasses the
 // 1-minute cache for an on-demand check.
-// 🔀 Inbound-routing diagnostic (Jon 2026-10-21: "Marie answered but it connected to
+// 🔀 Inbound-routing diagnostic (Jon 2026-10-21: "a rep answered but it connected to
 // Michelle's line"). Shows whether each rep has a DISTINCT SIP identity + fresh
 // presence, and the last ring events (which sipUser actually answered). Masked.
 async function routingDiag() {

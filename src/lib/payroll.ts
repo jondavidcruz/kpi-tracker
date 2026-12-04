@@ -7,9 +7,9 @@ export function parseHourly(payScale: string | null | undefined): number | null 
   return m ? Number(m[1]) : null;
 }
 
-// Flat guaranteed hours per WEEKDAY for salaried management (e.g. Marie): she's
+// Flat guaranteed hours per WEEKDAY for salaried management (if any): they're
 // paid this many hours every Mon–Fri regardless of what the clock says, but we
-// still track her actual hours and flag days/weeks she comes up short. Encode it
+// still track their actual hours and flag days/weeks they come up short. Encode it
 // in the roster pay scale, e.g. "$5.00/hr · 6h flat M–F". Returns null for normal
 // hourly staff (paid on actual clock time).
 export function parseFlatDailyHours(payScale: string | null | undefined): number | null {

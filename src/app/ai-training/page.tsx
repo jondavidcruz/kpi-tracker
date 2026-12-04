@@ -145,7 +145,7 @@ export default function AiTrainingPage() {
           <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
             Never paste <strong>passwords, seller SSNs/IDs, bank details, or our full lead lists</strong> into any AI chat.
             Names, addresses, and deal context for a task you&apos;re working are fine — credentials and bulk personal data are not.
-            When unsure, ask Jon or Marie first.
+            When unsure, ask Jon first.
           </p>
         </div>
       </section>

@@ -82,7 +82,7 @@ export const CRM_FORMS: CrmForm[] = [
       { key: "develop", label: "What can be developed?", type: "text" },
       // 🏞 Utilities → sell-point features → catch-all, in that order to match the script.
       { key: "utilities", label: "Utilities & access", type: "checks", options: ["Street/road access", "City water", "Well", "City electric", "Utility lines nearby", "City sewage", "Septic", "No water", "No sewage", "No electric", "Near water/lake", "Near hiking/rec", "Near RVs/houses"] },
-      // Buyer sell-points (Jon 2026-10-20) — checked uniformly so Marie can find
+      // Buyer sell-points (Jon 2026-10-20) — checked uniformly so the dispo team can find
       // e.g. "waterfront" fast (search picks these up; one-click filter-ready).
       { key: "features", label: "Land features (buyer sell-points)", type: "checks", options: LAND_FEATURES },
       { key: "special", label: "Anything special about the land?", type: "textarea" },

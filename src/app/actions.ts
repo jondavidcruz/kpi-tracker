@@ -2973,8 +2973,8 @@ function orgTzDate(date: string, hhmm: string, tz: string): Date {
   return new Date(naive - (asUtc - naive));
 }
 
-// Non-C-suite time edits (e.g. Marie) land here for Jon/Viktoriia to verify
-// (Jon 2026-10-07: Marie can edit, but her edits need leader sign-off).
+// Non-C-suite time edits land here for Jon/Viktoriia to verify
+// (Jon 2026-10-07: non-C-suite can edit, but edits need leader sign-off).
 async function logTimecardEdit(me: { name: string } | null, action: string, detail: string) {
   const { TIMECARD_EDITS_CAT } = await import("@/lib/timecard-edits");
   type TimecardEdit = import("@/lib/timecard-edits").TimecardEdit;
@@ -3841,7 +3841,7 @@ export async function deleteBonus(formData: FormData) {
   revalidatePath("/timecard");
 }
 
-/** Marie's authoritative paid hours for a person+period (source of truth for pay). */
+/** Manager-entered authoritative paid hours for a person+period (source of truth for pay). */
 export async function savePayHours(formData: FormData) {
   const me = await getCurrentUser();
   if (!canAccessPayroll(me)) return;
@@ -4027,7 +4027,7 @@ export async function startOutage(formData: FormData) {
   const detectedMin = u0?.lastSeenAt ? localMinOf(u0.lastSeenAt.getTime(), settings.orgTimezone) : null;
   const enteredMin = toMinutes(String(formData.get("at") ?? "")); // optional manager-entered start time
   const startMin = enteredMin ?? (detectedMin !== null && now - detectedMin >= 5 ? detectedMin : now);
-  const note = String(formData.get("note") ?? "").trim().slice(0, 300); // manager's override note (Marie)
+  const note = String(formData.get("note") ?? "").trim().slice(0, 300); // manager's override note
   await db.outage.create({ data: { userId, date, kind, startMin, endMin: Math.max(startMin + 1, now), detectedMin: detectedMin ?? undefined, ongoing: true, reportedBy: me!.name, note } });
   const u = await db.user.findUnique({ where: { id: userId }, select: { name: true } });
   const time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: settings.orgTimezone });
@@ -4406,7 +4406,7 @@ export async function saveStandupItem(formData: FormData) {
   revalidatePath("/huddle");
 }
 
-// Leader (Jon/Marie) assigns a task / note to a rep in the huddle.
+// Leader (Jon/leadership) assigns a task / note to a rep in the huddle.
 export async function addHuddleTask(formData: FormData) {
   const me = await getCurrentUser();
   if (!isManager(me)) return;

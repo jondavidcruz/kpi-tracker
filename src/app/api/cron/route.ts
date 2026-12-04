@@ -77,7 +77,7 @@ export async function GET(request: Request) {
 
   // CRM mapping diagnostic — who exists in REI Reply and whose userIds actually
   // appear on recent TYPE_CALL messages (bounded scan, ~30 conversations). Built
-  // to answer why Sharyn's talk time doesn't auto-feed while Marie's does.
+  // to answer why Sharyn's talk time doesn't auto-feed the same way.
   if (url.searchParams.get("crmdiag") === "1") {
     const { listCrmUsers, searchConversations, getMessages } = await import("@/lib/reireply");
     const users = await listCrmUsers();
@@ -953,7 +953,7 @@ export async function GET(request: Request) {
   // 🔀 Auto-assign by pipeline (?assignbypipeline=1[&commit=1]): Michelle's
   // pipeline → Michelle, Nick's → Nick; blank/"War Room" new leads → Michelle's
   // acquisitions pipeline. Dispo pipelines: fill BLANK owners with Sharyn (keep
-  // existing Sharyn/Marie). Jon 2026-10-13.
+  // existing Sharyn). Jon 2026-10-13.
   if (url.searchParams.get("assignbypipeline") === "1") {
     const commit = url.searchParams.get("commit") === "1";
     const OWN: Record<string, string> = { "🔥 AQM: Michelle Lagudas": "Michelle Lagudas", "🎓 JrAQ: Nick Fair": "Nicholas Fair" };
@@ -1043,7 +1043,7 @@ export async function GET(request: Request) {
   }
 
   // 👤 Set a user's role (?setrole=1&who=sharyn&role=rep): admin|manager|rep.
-  // Jon 2026-10-13: admins = Jon, Enrico, Viktoriia, Marie only.
+  // Jon 2026-10-13: admins = Jon, Enrico, Viktoriia only.
   if (url.searchParams.get("setrole") === "1") {
     const who = (url.searchParams.get("who") ?? "").trim();
     const role = (url.searchParams.get("role") ?? "").trim();
@@ -1344,7 +1344,7 @@ export async function GET(request: Request) {
   // (formData.__offers) + rack-&-stack task + stamps the vetted buyer's log.
   if (url.searchParams.get("offerscan") === "1") {
     const { scanOffers } = await import("@/lib/gmail-offers");
-    const boxes = (url.searchParams.get("as") ?? "info@freedom-offers.com,sharyn@freedom-offers.com,marie@freedom-offers.com").split(",").map((s) => s.trim()).filter(Boolean);
+    const boxes = (url.searchParams.get("as") ?? "info@freedom-offers.com,sharyn@freedom-offers.com").split(",").map((s) => s.trim()).filter(Boolean);
     const out = await scanOffers(boxes);
     // 🧾 daily receipts sweep rides the same cron (info@ only, best-effort)
     let receipts: unknown = null;
@@ -1453,7 +1453,7 @@ export async function GET(request: Request) {
   }
 
   // 🏛 Migrate existing systemic/leadership tasks off Jon's personal list onto the
-  // shared "🏛 Leadership" queue (Jon 2026-10-15) so Jon, Enrico, Viktoriia & Marie
+  // shared "🏛 Leadership" queue (Jon 2026-10-15) so Jon, Enrico & Viktoriia
   // all see them. One-time; idempotent (re-running just re-matches any stragglers).
   if (url.searchParams.get("leadtasks") === "1") {
     const { LEADERSHIP_ASSIGNEE } = await import("@/lib/auth");
@@ -1513,7 +1513,7 @@ export async function GET(request: Request) {
   }
 
   // ✉️ Remove email(s) from the admin report recipient lists (?rmrecipients=1&emails=a@x,b@y)
-  // — Jon 2026-10-15: drop his + Marie's personal emails from the daily KPI "Daily Results".
+  // — Jon 2026-10-15: drop personal emails from the daily KPI "Daily Results".
   if (url.searchParams.get("rmrecipients") === "1") {
     const drop = (url.searchParams.get("emails") ?? "").split(/[,;\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
     if (!drop.length) return NextResponse.json({ ok: false, error: "no emails" });
@@ -2809,7 +2809,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, job: "dreidaily", disabled: "replaced by real-time webhook chat posts" });
   }
 
-  // 🤖 Flag auto-reasons (?flagreasons=1, daily cron — Jon 2026-10-08: "Marie
+  // 🤖 Flag auto-reasons (?flagreasons=1, daily cron — Jon 2026-10-08: "the reviewer
   // isn't filling reasons; can the system see why?"): open flags from the last
   // 3 days with no rep reason get a system analysis from real signals — hours
   // actually worked (punches), dev-day focus, internet-speed logs, entry gaps.
@@ -2818,7 +2818,7 @@ export async function GET(request: Request) {
     // Jon 2026-10-08 v2: the 🤖 line is CONTEXT, never the answer — the form
     // stays open until a human writes an honest reason. Also: detect repeat
     // misses (systemic → leadership), detect copy-pasted answers, and give
-    // Marie a daily EOD task to review every flag. ?undo=1 clears old 🤖-only
+    // a daily EOD flag-review task (now to the Leadership queue). ?undo=1 clears old 🤖-only
     // reasons so the forms reopen.
     if (url.searchParams.get("undo") === "1") {
       const olds = await db.alert.findMany({ where: { repReason: { startsWith: "🤖" } }, select: { id: true } });
@@ -2874,15 +2874,13 @@ export async function GET(request: Request) {
     }
     // 🔁 copy-paste detection still computed, but surfaced as a FLAG on /kpi-audit, not a task.
     void byRepText;
-    // 📋 Marie's EOD task whenever today's flags lack human answers
+    // 📋 EOD flag-review task whenever today's flags lack human answers. Assigned to the
+    // shared "🏛 Leadership" queue (was Marie, who left 2026-12-04 — reassign when ready).
     const unansweredToday = open.filter((a) => a.date >= new Date(Date.now() - 86400_000).toISOString().slice(0, 10)).length;
     if (unansweredToday > 0) {
-      const marie = await db.user.findFirst({ where: { active: true, name: { startsWith: "Marie", mode: "insensitive" } }, select: { name: true } });
-      if (marie) {
-        const title = `📋 EOD flag check (${todayStr2}): ${unansweredToday} flagged KPI${unansweredToday === 1 ? "" : "s"} need an HONEST reason — fresh words, no copy-paste (/entry)`;
-        const dup = await db.crmTask.findFirst({ where: { title, doneAt: null } });
-        if (!dup) await db.crmTask.create({ data: { oppId: "", contactId: "", title, due: todayStr2, assignedTo: marie.name, createdBy: "flag-watch" } });
-      }
+      const title = `📋 EOD flag check (${todayStr2}): ${unansweredToday} flagged KPI${unansweredToday === 1 ? "" : "s"} need an HONEST reason — fresh words, no copy-paste (/entry)`;
+      const dup = await db.crmTask.findFirst({ where: { title, doneAt: null } });
+      if (!dup) await db.crmTask.create({ data: { oppId: "", contactId: "", title, due: todayStr2, assignedTo: "🏛 Leadership", createdBy: "flag-watch" } });
     }
     return NextResponse.json({ ok: true, filled });
   }
@@ -2998,7 +2996,7 @@ export async function GET(request: Request) {
   }
 
   // 🖼 EOD scoreboard JSON (?eodjson=1&d=YYYY-MM-DD) — feeds the KPI-room
-  // image card: per-rep misses with Marie's justifications (Jon 2026-10-08).
+  // image card: per-rep misses with each rep's justifications (Jon 2026-10-08).
   if (url.searchParams.get("eodjson") === "1") {
     // v2 (Jon 2026-10-09): EVERY rep's full day — met KPIs get a ✓, misses go
     // red with the written reason. Nobody's numbers are invisible anymore.
@@ -3156,7 +3154,7 @@ export async function GET(request: Request) {
       ["subscription due dates", "1. Open each provider's billing page: DealSpeed/iSpeedToLead, Direct REI, Claude (console.anthropic.com), PostKing, InvestorLift if active.\n2. Note the renewal DATE and AMOUNT for each.\n3. Paste them to Claude in chat — the renewals tracker + receipts room get wired to those dates."],
       ["P&L is 5 months behind", "1. Open /expenses in the War Room.\n2. For June through October: enter each month's actuals per category (or forward the bank/card statements to Claude and say 'pre-fill P&L' — Claude drafts, you approve).\n3. Viktoriia gets the auto-email on the 1st — once these 5 months are in, the monthly rhythm takes over."],
       ["iSpeedToLead/DealSpeed API key", "1. Log into app.ispeedtolead.com → Account → API (or reply to their support ticket #161273 — they owe you an answer on full API access since you're on the annual plan).\n2. Copy the API key.\n3. Paste it to Claude — deals auto-list and their 5M buyer network opens up."],
-      ["share Google Calendars", "Each person (Michelle, Sharyn, Marie, Nick when he's in):\n1. Google Calendar → Settings → their calendar → 'Share with specific people'.\n2. Add war-room@war-room-499719.iam.gserviceaccount.com with 'Make changes to events'.\n3. Done — War Room /crm/calendar syncs both ways after the next pull."],
+      ["share Google Calendars", "Each person (Michelle, Sharyn, Nick when he's in):\n1. Google Calendar → Settings → their calendar → 'Share with specific people'.\n2. Add war-room@war-room-499719.iam.gserviceaccount.com with 'Make changes to events'.\n3. Done — War Room /crm/calendar syncs both ways after the next pull."],
       ["PandaDoc: rename 4 fields", "1. PandaDoc → Templates → open the CASH purchase template.\n2. Click each of these 4 fields and rename (Field settings → Field ID / merge name): PropertyAddress, APN, SellerNet, SellerName.\n3. Repeat in the NOVATION template.\n4. Back in the War Room, move any lead to an offer stage and check the draft arrives pre-filled."],
       ["Nick softphone access", "1. Open /crm/access in the War Room.\n2. Find Nick's row and tick 📞 Call (and 💬 SMS if you want him texting).\n3. His dials, connections and talk time then auto-track from the softphone — no manual KPI entry."],
       ["Michelle add her cell", "1. Michelle logs into the War Room → /account.\n2. Fills 'My phone number' with her cell and saves.\n3. That number instantly becomes the inbound-call fallback when no browser answers. Test: call a War Room number with all tabs closed — her cell should ring after ~25s."],
@@ -3942,7 +3940,7 @@ export async function GET(request: Request) {
   }
 
   // Goal raise round 2 (Jon 2026-10-07): apply offers/contracts floors, stamp
-  // the WHY into each KPI's definition, pro-rate Marie & Nick to 5h shifts
+  // the WHY into each KPI's definition, pro-rate Nick's shorter shift
   // via standing per-rep Target overrides. Idempotent.
   if (url.searchParams.get("goalraise2") === "1") {
     const out: string[] = [];
@@ -3952,13 +3950,13 @@ export async function GET(request: Request) {
       if (k) { await db.kpi.update({ where: { id: k.id }, data: { goalValue, goalKind: "at_least" } }); out.push(`${k.name} → ${goalValue}`); }
     }
     const WHY: Record<string, string> = {
-      dev_conversations: "Goal 8/day (Marie 5): real buyer conversations move deals — MANUAL entry; you know a real convo when you have one.",
-      buyers_contacted: "Goal 40 dials/day (Marie 25): ~20% connect rate is what produces 8 conversations. AUTO from the phone system.",
-      answered_calls: "Goal 12/day (Marie 8): the honest middle metric between dials and conversations. AUTO from the phone system.",
-      ds_talk_time: "Goal 90 min/day (Marie 60): 8 real conversations don't fit in less. AUTO from the phone system.",
-      deals_sold: "Goal 5 sends/day (Marie 3): the cascade + packet made sending nearly free. MANUAL.",
-      buyers_vetted: "Goal 2/day (Marie 1): 20 new agents + the lists mean no shortage. MANUAL.",
-      buy_boxes_captured: "Goal 3/day (Marie 2): every vetted buyer should leave a buy box behind. MANUAL.",
+      dev_conversations: "Goal 8/day: real buyer conversations move deals — MANUAL entry; you know a real convo when you have one.",
+      buyers_contacted: "Goal 40 dials/day: ~20% connect rate is what produces 8 conversations. AUTO from the phone system.",
+      answered_calls: "Goal 12/day: the honest middle metric between dials and conversations. AUTO from the phone system.",
+      ds_talk_time: "Goal 90 min/day: 8 real conversations don't fit in less. AUTO from the phone system.",
+      deals_sold: "Goal 5 sends/day: the cascade + packet made sending nearly free. MANUAL.",
+      buyers_vetted: "Goal 2/day: 20 new agents + the lists mean no shortage. MANUAL.",
+      buy_boxes_captured: "Goal 3/day: every vetted buyer should leave a buy box behind. MANUAL.",
       quality_convos: "Goal 12/day: more leads = more at-bats. AUTO — completed calls ≥2 min.",
       outbound_calls: "Goal 140 dials/day: lead volume supports it. AUTO from the phone system.",
       connected_calls: "Goal 100/day: scales with dials. AUTO from the phone system.",
@@ -3975,13 +3973,12 @@ export async function GET(request: Request) {
     out.push("definitions stamped");
     // 5-hour pro-rates (standing Target overrides; most-specific wins)
     const OVERRIDES: Array<{ first: string; goals: Record<string, number> }> = [
-      { first: "marie", goals: { dev_conversations: 5, buyers_contacted: 25, answered_calls: 8, ds_talk_time: 3600, deals_sold: 3, buyers_vetted: 1, buy_boxes_captured: 2 } },
       { first: "nicholas", goals: { acq_talk_time: 3400, completed_process_calls: 3, offers_made: 2 } },
       { first: "nick", goals: { acq_talk_time: 3400, completed_process_calls: 3, offers_made: 2 } },
     ];
     for (const o of OVERRIDES) {
       const u = await db.user.findFirst({ where: { active: true, name: { startsWith: o.first, mode: "insensitive" } }, select: { id: true, name: true } });
-      if (!u) { if (o.first === "marie") out.push("marie: USER NOT FOUND"); continue; }
+      if (!u) continue;
       for (const [key, goalValue] of Object.entries(o.goals)) {
         const k = await db.kpi.findFirst({ where: { key }, select: { id: true } });
         if (!k) continue;
@@ -4027,7 +4024,7 @@ export async function GET(request: Request) {
   // leads — raise the daily minimums). Runs only when Jon says go.
   if (url.searchParams.get("goalraise") === "1") {
     const RAISES: Record<string, number> = {
-      // dispositions (Sharyn + Marie)
+      // dispositions (Sharyn + Michelle secondary)
       dev_conversations: 8, // Buyer Conversations — Jon: "8 to 10", goal 8, stretch beyond
       buyers_contacted: 40, // Dials / Attempts — what it takes to land 8 convos
       answered_calls: 12,
@@ -4586,7 +4583,7 @@ export async function GET(request: Request) {
   }
 
   // Direct REI feed only — 7 days/week (Jon: outreach runs Sat/Sun too), 1700 PT.
-  // Sellers = Michelle (acquisitions), Buyers = Sharyn + Marie (dispo, shared).
+  // Sellers = Michelle (acquisitions), Buyers = Sharyn (dispo).
   // Direct REI → War Room deal hand-off (Jon 2026-10-06): mirrors Under
   // Contract-and-later Direct REI deals onto the dispo board. ?dreideals=1
   if (url.searchParams.get("dreideals") === "1") {
@@ -4697,7 +4694,7 @@ export async function GET(request: Request) {
   }
 
   // Midday run (~1:30pm PT): the pm-shift crew's start-of-shift speed nudge
-  // (Marie) + the post-lunch RE-check nudge for the morning crew (Mon–Thu —
+  // (pm-shift crew) + the post-lunch RE-check nudge for the morning crew (Mon–Thu —
   // Friday has no lunch). Also prunes speed-check logs older than 60 days.
   // (Legacy ?ethan=1 param.)
   if (url.searchParams.get("ethan") === "1") {
@@ -4718,7 +4715,7 @@ export async function GET(request: Request) {
   }
 
   // Full scheduled pass. On the MORNING run (before noon PT) also send the am
-  // crew (Michelle/Sharyn, + Marie on Fri) their start-of-shift speed reminder.
+  // crew (Michelle/Sharyn) their start-of-shift speed reminder.
   const la = laNow();
   let speedTestReminded = 0;
   if (la.hour < 12) {

@@ -21,10 +21,9 @@ export const EVENT_BASED_KPIS = new Set<string>([
 ]);
 
 // Per-rep KPI swaps: some reps track a different channel than the rest of their
-// role. Marie does Facebook outreach (not Instagram); Sharyn does Instagram (not
+// role. Some reps do Facebook outreach (not Instagram); others the reverse (see
 // Facebook). Keyed by first name (lowercase) → KPI keys that rep should NOT see.
 const PER_REP_HIDDEN_KPIS: Record<string, string[]> = {
-  marie: ["dev_instagram"],
   // leads_generated is Michelle's KPI ONLY (Jon 2026-09-28: on her ACQUISITIONS
   // card) — hidden for everyone else who could see the acquisitions scorecard
   // (other acq reps + Sharyn's secondary section).

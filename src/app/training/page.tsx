@@ -17,7 +17,7 @@ const TYPE_LABEL: Record<string, string> = { call_review: "📞 Call review", li
 const CADENCE_LABEL: Record<string, string> = { daily: "Daily", weekly: "Weekly", "mon-fri": "Mon–Fri", "tue-fri": "Tue–Fri", mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday" };
 
 // Ready-to-run drills per lane. Acquisitions (Michelle) talk to SELLERS; Dispositions
-// (Sharyn, Marie) talk to BUYERS — developers + fix/flippers (often via a gatekeeper).
+// (Sharyn, Michelle) talk to BUYERS — developers + fix/flippers (often via a gatekeeper).
 const DRILL_LANES = [
   {
     key: "acq", emoji: "📞", title: "Acquisitions — seller calls", who: "Michelle · talking to home sellers", cls: "bg-sky-50 ring-sky-200",
@@ -34,7 +34,7 @@ const DRILL_LANES = [
     ],
   },
   {
-    key: "ds", emoji: "🤝", title: "Dispositions — buyer / developer calls", who: "Sharyn & Marie · developers + fix/flippers", cls: "bg-violet-50 ring-violet-200",
+    key: "ds", emoji: "🤝", title: "Dispositions — buyer / developer calls", who: "Sharyn & Michelle · developers + fix/flippers", cls: "bg-violet-50 ring-violet-200",
     drills: [
       { name: "Past the gatekeeper", how: "Role-play 5 ways to reach the decision-maker through a receptionist — credible, specific, not salesy. Track which opener gets you through.", win: "You get the developer/owner on the line (or a direct callback)." },
       { name: "Buy-box in one call", how: "On a single mock call, fill EVERY buy-box field — areas, price range, property type, condition, build type, buying frequency. Time it.", win: "Complete buy box captured, nothing left blank." },
@@ -58,7 +58,7 @@ function methodFor(skill: string): string {
 
 export default async function TrainingPage() {
   const me = await getCurrentUser();
-  const manager = isManager(me); // Jon + Marie — can edit
+  const manager = isManager(me); // Jon + leadership — can edit
   // Eric Cline video course is acquisitions-only — show to acquisitions reps/hires + the owner.
   const showVideoLibrary = isOwner(me) || me?.position === "acquisitions";
   const canView = !!me; // any signed-in team member (incl. onboarding hires) can view; managers edit
@@ -84,7 +84,7 @@ export default async function TrainingPage() {
   // "Today" strip — the one thing to run today + how the plans are tracking.
   const RHYTHM = [
     { day: "Mon", emoji: "📞", title: "Call Audit", desc: "Score 2–3 recorded calls each + debrief. Sets the week's focus.", cls: "bg-sky-50 ring-sky-200" },
-    { day: "Tue", emoji: "🧮", title: "Underwriting", desc: "MAO / numbers drills. Marie leads; Michelle on offer structuring.", cls: "bg-violet-50 ring-violet-200" },
+    { day: "Tue", emoji: "🧮", title: "Underwriting", desc: "MAO / numbers drills. Michelle on offer structuring.", cls: "bg-violet-50 ring-violet-200" },
     { day: "Wed", emoji: "🤝", title: "Rapport & Objections", desc: "Role-play exercises — rapport, gatekeepers, objection handling.", cls: "bg-amber-50 ring-amber-200" },
     { day: "Thu", emoji: "📞", title: "Call Audit #2", desc: "Re-audit targeting the week's weak spot from Monday.", cls: "bg-sky-50 ring-sky-200" },
     { day: "Fri", emoji: "🎯", title: "Closing Drills", desc: "Price negotiation + closing exercises, then week recap.", cls: "bg-emerald-50 ring-emerald-200" },
@@ -285,8 +285,8 @@ export default async function TrainingPage() {
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
             <span>🎧 <span className="font-semibold text-emerald-700">Daily:</span> live whisper coaching on real calls (all reps)</span>
             <span>📞 <span className="font-semibold">Call audits:</span> everyone, twice weekly</span>
-            <span>🧮 <span className="font-semibold">Underwriting:</span> Marie + Michelle</span>
-            <span>🤝 <span className="font-semibold">Rapport:</span> Marie, Sharyn, Michelle</span>
+            <span>🧮 <span className="font-semibold">Underwriting:</span> Michelle</span>
+            <span>🤝 <span className="font-semibold">Rapport:</span> Sharyn, Michelle</span>
           </div>
           <div className="mt-3 text-xs font-bold text-slate-700">Standing sessions</div>
           {schedules.length === 0 ? <p className="mt-1 text-xs text-slate-400">No sessions scheduled yet — add one on a rep above (🗓 Edit schedule).</p> : (
@@ -351,8 +351,8 @@ export default async function TrainingPage() {
             <div className="rounded-lg bg-slate-50 p-2.5 text-sm ring-1 ring-slate-200">
               <div className="font-bold text-sky-700">🧠 Use a different method when…</div>
               <ul className="mt-1 space-y-0.5 text-xs text-slate-600">
-                <li>• <b>Underwriting / numbers</b> (Marie) → 🧮 review 2–3 real deals and re-underwrite live, not a recording.</li>
-                <li>• <b>Leadership</b> (Marie) → 🧑‍🏫 1:1 + role-play the hard conversation.</li>
+                <li>• <b>Underwriting / numbers</b> (Michelle) → 🧮 review 2–3 real deals and re-underwrite live, not a recording.</li>
+                <li>• <b>Leadership</b> (Jon) → 🧑‍🏫 1:1 + role-play the hard conversation.</li>
                 <li>• <b>Rapport / closing</b> (Michelle) → 🎧 live-coach her live calls in the moment, then audit one after.</li>
                 <li>• <b>On-the-spot habits</b> → drill a 5-minute rep before the shift, not a 30-min review.</li>
               </ul>

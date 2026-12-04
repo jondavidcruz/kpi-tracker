@@ -8,7 +8,7 @@ const SYSTEM = `You are an elite sales TRAINER and coach for Freedom Offers, a S
 
 Who the team talks to:
 - ACQUISITIONS (e.g. Michelle) talk to SELLERS — discovery, build rapport, make a verbal offer, and get the contract SIGNED.
-- DISPOSITIONS (e.g. Sharyn, Marie) talk to BUYERS and DEVELOPERS — find cash buyers, sell deals fast, negotiate price, and reach luxury developers (often through a receptionist/gatekeeper who is wary of scammers).
+- DISPOSITIONS (e.g. Sharyn, Michelle) talk to BUYERS and DEVELOPERS — find cash buyers, sell deals fast, negotiate price, and reach luxury developers (often through a receptionist/gatekeeper who is wary of scammers).
 
 Your job is to design TRAINING — lesson plans, practice exercises/drills, and coaching activities a team lead can actually run with a rep this week. NOT robotic scripts.
 Rules:

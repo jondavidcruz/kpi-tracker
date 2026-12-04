@@ -19,7 +19,7 @@ const SOURCE: Record<string, { tag: string; how: string }> = {
   acq_contracts_sent: { tag: "🟢 REI Reply", how: "Card → 📩 CONTRACT SENT stage" },
   contracts_signed: { tag: "🟢 REI Reply", how: "Card → 📝 CONTRACT SIGNED stage" },
   completed_process_calls: { tag: "🟢 REI Reply", how: "Card → COMP TO OFFER / REVIEW NUMBERS stage" },
-  deals_comped: { tag: "🟢 REI Reply", how: "Card → 🧑‍⚖️ COMP REVIEW stage → credited to Marie" },
+  deals_comped: { tag: "🟢 REI Reply", how: "Card → 🧑‍⚖️ COMP REVIEW stage → credited to the dispo owner" },
   // ✋ Manual — the CRM can't distinguish these, so reps enter them on Enter KPIs
   dev_conversations: { tag: "✋ Manual", how: "Buyer conversations (developers + flippers) — the CRM can't reliably tell a real conversation from a long voicemail, so log manually" },
   deals_sold: { tag: "✋ Manual", how: "Off-market deals blasted to the buyer list (email/SMS) — ON MARKET ≠ sent" },

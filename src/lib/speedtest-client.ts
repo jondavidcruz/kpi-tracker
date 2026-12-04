@@ -98,7 +98,7 @@ async function runParallelTest(onProgress?: (mbps: number) => void): Promise<num
 
 /** Fallback when Cloudflare is unreachable: a PARALLEL, time-boxed loop of
  *  3MB pulls from our own API. The old single-shot version capped around
- *  30 Mbps on fast lines (Marie: 36 here vs 631 on speedtest.net — Jon
+ *  30 Mbps on fast lines (a rep saw 36 here vs 631 on speedtest.net — Jon
  *  2026-10-08); six concurrent looping streams get within real range. */
 async function runFallbackTest(onProgress?: (mbps: number) => void): Promise<number> {
   const DUR = 8_000, WARM = 1_200;

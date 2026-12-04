@@ -343,7 +343,7 @@ model CallScript {
 
 // An AI-generated improvement recommendation for the tracker itself. Populated
 // by the assistant (now) and a weekly analysis agent (later) via a secured API.
-// Jon/Marie review on the "AI Updates" tab and accept or decline each — nothing
+// Jon reviews on the "AI Updates" tab and accepts or declines each — nothing
 // is ever auto-applied.
 model Suggestion {
   id        String   @id @default(cuid())
@@ -367,7 +367,7 @@ model Deal {
   address       String // property address / nickname
   // pipeline: under_contract -> marketing -> buyer_found -> in_escrow -> closed (or dead)
   status        String   @default("under_contract")
-  assignedTo    String   @default("") // dispo rep name (Sharyn / Marie)
+  assignedTo    String   @default("") // dispo rep name (e.g. Sharyn)
   buyerName     String   @default("") // set once a buyer is found
   contractPrice Float? // under-contract amount (what we have it locked at)
   askingPrice   Float? // what we're marketing it at
@@ -927,7 +927,7 @@ model Availability {
   @@index([userId, date])
 }
 
-// Per-period payroll entry. manualHours is Marie's authoritative paid hours
+// Per-period payroll entry. manualHours is the manager-entered authoritative paid hours
 // (source of truth); when null, the auto-tracked clock hours are used. adjustAmount
 // is the Excel "Discrepancies" $ correction/clawback (may be negative).
 model PayEntry {
@@ -1169,7 +1169,7 @@ model Standup {
   @@unique([userId, date])
 }
 
-// A task or note a leader (Jon / Marie) assigns a rep in the huddle. Persists
+// A task or note a leader (Jon / leadership) assigns a rep in the huddle. Persists
 // across days until the rep marks it done.
 model HuddleTask {
   id         String    @id @default(cuid())

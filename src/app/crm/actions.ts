@@ -272,7 +272,7 @@ export async function setOppStageAction(formData: FormData) {
   if (!valid) {
     // 🏗 Developer / buyer-agent (network) pipelines may use their BUILT-IN default stages when
     // the pipeline isn't saved in the store yet — those keys aren't in readPipelines(), so moves
-    // were silently rejected (Jon 2026-10-29: "Marie can't move developers/buyers between stages").
+    // were silently rejected (Jon 2026-10-29: acq reps can't move developers/buyers between stages).
     const { DISPO_NETWORK_PIPELINES } = await import("@/lib/dispo-buyers");
     valid = DISPO_NETWORK_PIPELINES.some((p) => (!wantPipeline || p.name === wantPipeline) && p.stages.some((st) => st.key === stage));
   }
@@ -1223,7 +1223,7 @@ export async function uploadLeadDocAction(_prev: UploadResult | null, formData: 
   }
 }
 
-/** 🗑 Delete an uploaded document (Jon 2026-10-26: Marie uploaded the same PDF 11+
+/** 🗑 Delete an uploaded document (Jon 2026-10-26: a rep uploaded the same PDF 11+
  *  times — the team needs to clear duplicates). Trashes the file in Google Drive
  *  (recoverable from Drive trash for 30 days) and removes the clutter from the lead:
  *  for an uploaded-file EVENT we delete the event row; for a file found directly in
@@ -2211,7 +2211,7 @@ function ownerForPipeline(name: string): string {
   const n = (name || "").toLowerCase();
   // Dispositions pipelines (the "DS: …" boards) are owned by Sharyn — the deal is
   // signed and handed off to dispo (Jon 2026-10-20). The acquisitions rep who moved
-  // it + Marie (backup dispo) are added as followers in setOppPipelineAction.
+  // it (+ a backup dispo, if one is configured) are added as followers in setOppPipelineAction.
   if (isDispoPipeline(name)) return "Sharyn Kayle";
   if (n.includes("michelle")) return "Michelle Lagudas";
   if (n.includes("nick")) return "Nicholas Fair"; // renamed from Nick → Nicholas (Jon 2026-10-15)
@@ -2219,9 +2219,10 @@ function ownerForPipeline(name: string): string {
 }
 
 // A "DS: …" pipeline = dispositions (e.g. "DS: Signed Go Close", "DS: Sell Land
-// Then Sign"). Owner → Sharyn, backup follower → Marie.
+// Then Sign"). Owner → Sharyn. Backup follower is UNASSIGNED (Jon 2026-12-04:
+// Marie off the team; set this to a name to auto-add a backup again).
 const DISPO_OWNER = "Sharyn Kayle";
-const DISPO_BACKUP = "Marie Badayos";
+const DISPO_BACKUP: string = "";
 function isDispoPipeline(name: string): boolean {
   return /^\s*ds[:\s]/i.test(name || "");
 }
@@ -2245,7 +2246,7 @@ export async function setOppPipelineAction(formData: FormData) {
   // 🤝 Dispo handoff (Jon 2026-10-20): moving a lead into a "DS: …" pipeline means
   // the contract is signed and it's handed to dispositions. Owner → Sharyn; the
   // acquisitions rep who moved it (= whoever signed/owns the lead) becomes a
-  // follower, and Marie (backup dispo) is always added. Followers live in
+  // follower, and the configured backup dispo (if any) is added. Followers live in
   // formData.__followers — no schema change.
   let data: Record<string, unknown> = { pipeline, stage: firstStage, archivedAt: null, ...(owner ? { assignedTo: owner } : {}) };
   let followNote = "";
@@ -2255,7 +2256,7 @@ export async function setOppPipelineAction(formData: FormData) {
     const add = [me.name, DISPO_BACKUP].filter((n) => n && n !== DISPO_OWNER); // don't follow yourself if Sharyn moved it
     const next = [...new Set([...cur, ...add])];
     data = { ...data, formData: { ...fd, __followers: next } };
-    followNote = ` · acq rep ${me.name.split(" ")[0]}${add.includes(DISPO_BACKUP) ? " · +Marie backup" : ""}`;
+    followNote = ` · acq rep ${me.name.split(" ")[0]}${DISPO_BACKUP && add.includes(DISPO_BACKUP) ? ` · +${DISPO_BACKUP.split(" ")[0]} backup` : ""}`;
   }
   await db.crmOpportunity.update({ where: { id }, data: data as never });
   await logCrmEvent({ contactId: opp.contactId, oppId: id, kind: "stage", body: `📂 Moved ${opp.pipeline || "War Room"} → ${pipeline}${owner ? ` · owner ${owner}` : ""}${followNote}`, actor: me.name });

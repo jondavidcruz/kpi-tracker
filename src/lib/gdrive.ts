@@ -216,7 +216,7 @@ export async function uploadCsvAsSheet(folderId: string, name: string, csv: stri
 // file (phone photo, scanned contract) NEVER passes through our Vercel function —
 // which rejects any request body over ~4.5MB with a non-JSON 413 ("the server
 // sent a bad response"). This is the real reason doc/note uploads failed for
-// Marie & Michelle on real-world files (Jon 2026-10-27).
+// the team on real-world files (Jon 2026-10-27).
 export async function initResumableUpload(folderId: string, name: string, mime: string): Promise<string> {
   const token = await getAccessToken();
   const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,webViewLink", {

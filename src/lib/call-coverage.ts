@@ -1,6 +1,6 @@
 // End-of-day check: every "money call" a rep logged should have a matching call
 // recording uploaded to Call Scoring. e.g. Michelle logged 2 offer calls → expect 2
-// recordings; Sharyn/Marie logged 3 developer conversations → expect 3. Posts a team
+// recordings; the dispo team logged 3 developer conversations → expect 3. Posts a team
 // Chat summary flagging anyone who's short on recordings so they upload before EOD.
 
 import { db } from "./db";

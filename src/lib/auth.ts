@@ -41,7 +41,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
 // 👁 Veteran reps Jon trusts to see AND edit EVERY lead (2026-10-13), on top of
 // managers/admins. New hires + Nick are NOT here → own-leads only. Add a first
 // name to grant full lead access.
-export const FULL_LEAD_ACCESS = new Set(["sharyn", "michelle", "marie", "viktoriia"]);
+export const FULL_LEAD_ACCESS = new Set(["sharyn", "michelle", "viktoriia"]);
 export function canManageAllLeads(user: User | null): boolean {
   return isManager(user) || (!!user && FULL_LEAD_ACCESS.has(user.name.trim().split(/\s+/)[0].toLowerCase()));
 }
@@ -58,13 +58,13 @@ export function isAdmin(user: User | null): boolean {
 // Reps (beyond managers/admin) allowed to curate the Software & Logins directory.
 // Matched by first name, case-insensitive. Edit this list to change who can add/
 // edit software entries without changing their global role.
-const SOFTWARE_CURATORS = ["sharyn", "marie"];
+const SOFTWARE_CURATORS = ["sharyn"];
 
 // Hard-blocked from the Software & Logins page entirely (Jon 2026-08-26: Nick +
 // Austin should not see the vault at all — not even tool names/login emails).
 // Name-keyed like the other locks so a checkbox can never re-grant it.
 const SOFTWARE_BLOCKED = new Set(["nick", "nicholas"]); // austin erased 2026-09-27
-const SOFTWARE_ALLOWED = new Set(["jon", "jonathan", "enrico", "viktoriia", "michelle", "sharyn", "marie"]);
+const SOFTWARE_ALLOWED = new Set(["jon", "jonathan", "enrico", "viktoriia", "michelle", "sharyn"]);
 export function isSoftwareBlocked(user: { name?: string } | null): boolean {
   // Jon 2026-10-08: Software & Logins = C-suite + trusted core only; new
   // people NEVER see it (allowlist, not blocklist).
@@ -100,12 +100,12 @@ export function isCSuitePerson(user: { name?: string } | null): boolean {
   return CSUITE_PEOPLE.has(firstNameOf(user));
 }
 
-// Leadership = the C-suite three PLUS Marie (operations). They share the
+// Leadership = the C-suite three. They share the
 // "🏛 Leadership" task queue (systemic KPI misses, etc.) so visibility isn't
 // just on Jon (Jon 2026-10-15). The shared-assignee token on those tasks.
-const LEADERSHIP_PEOPLE = new Set(["jon", "jonathan", "enrico", "viktoriia", "marie"]);
+const LEADERSHIP_PEOPLE = new Set(["jon", "jonathan", "enrico", "viktoriia"]);
 export const LEADERSHIP_ASSIGNEE = "🏛 Leadership";
-/** Is this person on the leadership team (C-suite + Marie)? */
+/** Is this person on the leadership team (C-suite)? */
 export function isLeadership(user: { name?: string } | null): boolean {
   return LEADERSHIP_PEOPLE.has(firstNameOf(user));
 }
@@ -119,7 +119,7 @@ export function canAccessPayroll(user: User | null): boolean {
 // uncertified hires are NOT in this set, so by default they can only reveal a
 // tool they've been explicitly added to (per-tool access list). Add a name here
 // once someone is certified. Managers/admins always have access.
-const CERTIFIED_TEAM = new Set(["jon", "jonathan", "viktoriia", "enrico", "sharyn", "marie", "michelle"]);
+const CERTIFIED_TEAM = new Set(["jon", "jonathan", "viktoriia", "enrico", "sharyn", "michelle"]);
 
 /** Can reveal any stored login (certified core team + managers). */
 export function canViewLogins(user: { name?: string } | null): boolean {
@@ -139,7 +139,7 @@ export function onAccessList(accessList: string, user: { name?: string } | null)
     .some((n) => n === full || n === first);
 }
 
-/** Can open the Time Card (track hours). Managers (Marie + Jon) + pay staff. */
+/** Can open the Time Card (track hours). Managers (Jon + leadership) + pay staff. */
 export function canTrackTime(user: User | null): boolean {
   return isManager(user) || canAccessPayroll(user);
 }

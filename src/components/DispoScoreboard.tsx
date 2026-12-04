@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui";
 
-// 📊 Dispo accountability scoreboard (Jon 2026-10-21: "hold Marie & Sharyn
+// 📊 Dispo accountability scoreboard (Jon 2026-10-21: "hold the dispo team
 // accountable… get the deal out to more agents & developers every hour"). Live,
 // honest numbers for TODAY — who's pushing deals out, who's idle, and how many
 // unique agents/developers have been reached. No self-reporting; all from the log.

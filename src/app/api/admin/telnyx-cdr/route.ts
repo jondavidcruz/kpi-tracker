@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
   const end = new Date().toISOString();
   const start = new Date(Date.now() - days * 86400000).toISOString();
 
-  // 🔎 Voice-usage audit across EVERY Telnyx voice record type (Jon 2026-11-19: "Marie only
+  // 🔎 Voice-usage audit across EVERY Telnyx voice record type (Jon 2026-11-19: "a rep only
   // dials on Telnyx via Direct REI + War Room — double-check the billing usage for today").
   // Direct REI calls may land under a different record_type than the War Room's call-control.
   // Counts per type via meta.total_results (cheap) for TODAY (Pacific) and a 48h safety window.

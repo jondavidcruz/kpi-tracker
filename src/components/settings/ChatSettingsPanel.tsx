@@ -9,7 +9,7 @@ const ROOMS: Array<{ key: string; name: string; job: string; auto: string }> = [
   { key: "kpi", name: "DATA: KPIs", job: "one picture scoreboard per day — everyone's KPIs, misses in red with reasons", auto: "daily 6pm PT" },
   { key: "phonehealth", name: "Phone / CRM Health", job: "number rotation + deliverability only", auto: "weekly Mon + whenever a line issue CHANGES" },
   { key: "receipts", name: "Receipts", job: "subscription PDF receipts", auto: "scanner in the overnight build queue" },
-  { key: "leadership", name: "Leadership", job: "Friday call notes (C-suite + Marie)", auto: "planned" },
+  { key: "leadership", name: "Leadership", job: "Friday call notes (C-suite)", auto: "planned" },
   { key: "team", name: "Freedom Offers Team", job: "wins + closed-deal celebrations", auto: "DEAL WON posts, instant" },
   { key: "acquisitions", name: "Acquisitions", job: "offers in motion + buyer offers captured from email", auto: "stage moves + daily offer scan" },
   { key: "directrei", name: "Direct REI", job: "AI campaign recap + their qualified-lead pings", auto: "daily ~6:30pm PT" },

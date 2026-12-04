@@ -40,7 +40,7 @@ export default async function AccessPreviewPage({ searchParams }: { searchParams
     owner: isOwner(selected),
   };
   const trainFirst = selected.name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const trains = flags.manager || ["michelle", "marie", "sharyn"].includes(trainFirst);
+  const trains = flags.manager || ["michelle", "sharyn"].includes(trainFirst);
   // Does this person's ROLE allow the item (before the per-section hide override)?
   const roleAllows = (gate: NavGate) =>
     gate === "all" ? true :

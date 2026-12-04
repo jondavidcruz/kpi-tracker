@@ -43,16 +43,17 @@ export default async function EntryPage({
   const month = monthOf(date);
 
   // Reps only see + enter their OWN KPIs here, to minimize mis-entry onto someone
-  // else's card. MANAGERS (Marie + Jon) see every rep's chip and can open any
+  // else's card. MANAGERS (Jon + leadership) see every rep's chip and can open any
   // card on any date to fix past entries (Jon 2026-09-24).
   const allReps = await getActiveReps();
   const canEditOthers = isManager(me);
   const reps = canEditOthers ? allReps : allReps.filter((r) => r.id === me?.id);
   const selectedId = (canEditOthers && sp.user) || me?.id || reps[0]?.id;
   const rep = reps.find((r) => r.id === selectedId) ?? reps.find((r) => r.id === me?.id) ?? reps[0];
-  // Lead-source KPIs (PPL, direct-mail, refunds) are Marie's responsibility — they only
-  // show on her card. Text Responses is auto-synced, never hand-entered.
-  const marieId = allReps.find((r) => r.name.trim().split(/\s+/)[0].toLowerCase() === "marie")?.id;
+  // Lead-source KPIs (PPL, direct-mail, refunds) used to be Marie's; she left the team
+  // (2026-12-04) so they're UNASSIGNED — surfaced on any leader's (manager/admin) card so
+  // they stay enterable until Jon reassigns them. Text Responses is auto-synced, never hand-entered.
+  const repIsLeader = isManager(rep ?? null);
 
   // Hybrid reps (Michelle/Sharyn): their cross-trained secondary scorecard shows
   // as an OPTIONAL section — logged entries count, skipping them never nags.
@@ -74,8 +75,8 @@ export default async function EntryPage({
     getAllTargets(),
   ]);
 
-  // 🔁 Hybrid reps (Marie, Sharyn) get their secondary scorecard as its own TAB
-  // (Jon 2026-11-19: "make Marie's acquisition KPIs a separate tab"). `lane`
+  // 🔁 Hybrid reps (Sharyn, Michelle) get their secondary scorecard as its own TAB
+  // (Jon 2026-11-19: hybrid reps' secondary KPIs are a separate tab). `lane`
   // picks which scorecard this screen shows; the secondary is still optional
   // (never nags) — it's just no longer scrolled together with the primary.
   const lane: "primary" | "secondary" = secRole && sp.lane === "secondary" ? "secondary" : "primary";
@@ -123,7 +124,7 @@ export default async function EntryPage({
   // `activeKpis` = the lane's scorecard (primary, or the hybrid's secondary tab).
   let shown = activeKpis.filter((k) => !HIDE_FROM_ENTRY.has(k.key));
 
-  // Per-rep channel swap: Marie enters Facebook (not Instagram); Sharyn the reverse.
+  // Per-rep channel swap: some reps enter one social channel, not the other (see PER_REP_HIDDEN_KPIS).
   if (rep) {
     shown = shown.filter((k) => !isKpiHiddenForRep(rep.name, k.key));
   }
@@ -172,12 +173,12 @@ export default async function EntryPage({
     if (moneyKpis.length > 0) groups.push({ title: "💰 Money — results", hint: "The outcomes that move revenue.", items: moneyKpis.map(toItem) });
     if (activityKpis.length > 0) groups.push({ title: "📊 Activity", hint: "Your daily effort.", items: activityKpis.map(toItem) });
   }
-  // Lead sources only appear on Marie's PRIMARY (Dispositions) card; Text Responses is auto-synced.
-  const leadSourceItems = selectedId === marieId && lane === "primary" ? teamDaily.filter((k) => k.key !== "text_responses") : [];
+  // Lead sources appear on a leader's PRIMARY card (unassigned since Marie left); Text Responses is auto-synced.
+  const leadSourceItems = repIsLeader && lane === "primary" ? teamDaily.filter((k) => k.key !== "text_responses") : [];
   if (leadSourceItems.length > 0) {
     groups.push({
       title: "Lead sources",
-      hint: "PPL / direct-mail leads + lead refunds — Marie owns these. (Text Responses auto-syncs.)",
+      hint: "PPL / direct-mail leads + lead refunds — unassigned, enter here until reassigned. (Text Responses auto-syncs.)",
       items: leadSourceItems.map((k) => ({
         kpiId: k.id,
         kpiKey: k.key,

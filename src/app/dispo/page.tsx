@@ -183,7 +183,7 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
   const lastTouchByDeal = new Map<string, Date>();
   const lastTouchByContactD = new Map<string, Date>();
   // deal contacts — so a call/text logged with oppId:"" (dialer/SMS receipt/inbound) still counts
-  // as a touch on the lead (Jon 2026-10-29: "Marie called + texted but it still said never touched").
+  // as a touch on the lead (Jon 2026-10-29: a rep called + texted but it still said never touched).
   const dealCids = [...new Set(dealOpps.filter((o) => o.pipeline === dealPl).map((o) => o.contactId).filter((x): x is string => !!x))];
   if (tab === "deals" && dealIds.length) {
     // Grouped in the DB (_max at) instead of shipping up to 18k event rows per deals-board load
@@ -319,7 +319,7 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
     for (const b of readDispoBuyers(o.formData)) followCards.push({ oppId: o.id, entryId: b.id, name: b.name, kind: b.kind, phone: b.phone, email: b.email, price: b.price, stage: b.stage, nextFollowUp: b.nextFollowUp, lastContact: b.lastContact, dealAddr });
   }
   // ⏰ Overdue buyer follow-ups (due BEFORE today) — surfaced on the board so Sharyn
-  // & Marie can't miss a buyer they promised to chase (Jon 2026-10-24).
+  // & the rep can't miss a buyer they promised to chase (Jon 2026-10-24).
   const overdueFollowups = followCards
     .filter((c) => c.nextFollowUp && c.nextFollowUp < today && c.stage !== "passed" && c.stage !== "offer_in")
     .sort((a, b) => (a.nextFollowUp ?? "").localeCompare(b.nextFollowUp ?? ""));
@@ -453,11 +453,11 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
   // is the Today command center's "follow-ups due" panel now.
   const nextUp: (FollowupCard & { overdueDays: number; dueNow: boolean })[] = [];
 
-  // ── Team tab: Sharyn (outreach/phones) vs Marie (data/organization) work lanes,
-  // so they stay on the same page with clear ownership (Jon 2026-10-20). ──
+  // ── Team tab: Sharyn (outreach/phones) vs Posting & data (unassigned since Marie
+  // left 2026-12-04) work lanes, with clear ownership (Jon 2026-10-20). ──
   type LaneItem = { oppId: string; label: string; detail: string; urgent?: boolean };
   const sharynQueue: LaneItem[] = [];
-  const marieQueue: LaneItem[] = [];
+  const postingQueue: LaneItem[] = [];
   if (tab === "team") {
     const { readMarketingDone } = await import("@/lib/dispo-marketing");
     const { readMarketingSteps } = await import("@/lib/dispo-marketing-store");
@@ -474,19 +474,19 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
       const buyers = readDispoBuyers(o.formData);
       // Sharyn — deals sent out with no attached buyers yet = needs outreach
       if (buyers.length === 0) sharynQueue.push({ oppId: o.id, label: `📣 Line up buyers: ${addr}`, detail: "No developers/agents attached yet — run Smart Match + call around" });
-      // Marie — data gaps: missing land intake fields
+      // Posting lane — data gaps: missing land intake fields
       const land = ((o.formData ?? {}) as { land?: Record<string, string> }).land ?? {};
       const missing = ["acreage", "legalAccess"].filter((k) => !land[k]);
-      if (missing.length) marieQueue.push({ oppId: o.id, label: `🗂 Fill intake: ${addr}`, detail: `Missing ${missing.map((m) => (m === "legalAccess" ? "road/legal access" : "acreage")).join(" + ")} — needed to match buyers`, urgent: true });
-      // Marie — marketing checklist incomplete
-      // Marketing split by owner: Sharyn's outreach steps → her lane, Marie's posting → hers.
+      if (missing.length) postingQueue.push({ oppId: o.id, label: `🗂 Fill intake: ${addr}`, detail: `Missing ${missing.map((m) => (m === "legalAccess" ? "road/legal access" : "acreage")).join(" + ")} — needed to match buyers`, urgent: true });
+      // Posting lane — marketing checklist incomplete
+      // Marketing split by lane: active outreach steps → Sharyn's lane, posting steps → posting lane.
       const done = new Set(readMarketingDone(o.formData));
       const sharynSteps = MARKETING_STEPS.filter((s) => s.owner === "sharyn");
-      const marieSteps = MARKETING_STEPS.filter((s) => s.owner === "marie");
+      const postingSteps = MARKETING_STEPS.filter((s) => s.owner === "posting");
       const sharynLeft = sharynSteps.filter((s) => !done.has(s.key)).length;
-      const marieLeft = marieSteps.filter((s) => !done.has(s.key)).length;
+      const postingLeft = postingSteps.filter((s) => !done.has(s.key)).length;
       if (sharynLeft) sharynQueue.push({ oppId: o.id, label: `📣 Outreach: ${addr}`, detail: `${sharynLeft} outreach step${sharynLeft > 1 ? "s" : ""} left (calls/email/text/cascade)` });
-      if (marieLeft) marieQueue.push({ oppId: o.id, label: `📰 Post it: ${addr}`, detail: `${marieLeft} listing${marieLeft > 1 ? "s" : ""} left (FB groups, Lands of America, Marketplace…)` });
+      if (postingLeft) postingQueue.push({ oppId: o.id, label: `📰 Post it: ${addr}`, detail: `${postingLeft} listing${postingLeft > 1 ? "s" : ""} left (FB groups, Lands of America, Marketplace…)` });
     }
   }
 
@@ -579,7 +579,7 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
     { key: "deals", label: "📇 Deals board", n: followCards.length },
     { key: "developers", label: "🏗 Developers", n: devCount },
     { key: "agents", label: "🧑‍💼 Buyer agents", n: agentCount },
-    { key: "team", label: "👥 Team (Sharyn & Marie)", n: sharynQueue.length + marieQueue.length },
+    { key: "team", label: "👥 Team", n: sharynQueue.length + postingQueue.length },
   ];
   const qs = (over: Record<string, string>) => { const p = new URLSearchParams({ tab, ...(q ? { q } : {}), ...(listView ? { view: "list" } : {}), ...over }); for (const [k, v] of [...p.entries()]) if (!v) p.delete(k); return `/dispo?${p.toString()}`; };
 
@@ -995,7 +995,7 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
           {tab === "developers" && canAccessCSuite(me) && (
             <div className="flex flex-wrap gap-2">
               <a href="/api/export/mompop-devs?reachable=1" className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800" title="Download the MOM & POP developers (with phone/email) as a CSV to blast via DirectREI (C-suite only)">⬇️ Export Mom &amp; Pop developers (CSV) <span className="font-normal text-emerald-200">— target first</span></a>
-              <a href="/api/export/unvetted-devs" className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-900" title="Download the unvetted developers as a CSV to bulk-upload into DirectREI for Marie to mass-call (C-suite only)">⬇️ Export unvetted developers (CSV) <span className="font-normal text-slate-300">— for DirectREI</span></a>
+              <a href="/api/export/unvetted-devs" className="inline-flex w-fit items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-900" title="Download the unvetted developers as a CSV to bulk-upload into DirectREI for mass-calling (C-suite only)">⬇️ Export unvetted developers (CSV) <span className="font-normal text-slate-300">— for DirectREI</span></a>
             </div>
           )}
 
@@ -1040,10 +1040,10 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
         <>
           <Card className="border-l-4 border-emerald-400 p-4">
             <div className="text-sm font-extrabold text-slate-800">👥 Dispositions — two lanes, one team</div>
-            <p className="mt-0.5 text-[12px] text-slate-500">Clear ownership so Sharyn &amp; Marie are always on the same page — and so dispo keeps running if either is out. Both can see both lanes.</p>
+            <p className="mt-0.5 text-[12px] text-slate-500">Clear ownership of the two dispo lanes so nothing is dropped and the board keeps running. The posting lane is currently unassigned — assign it when you&apos;re ready.</p>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded-lg bg-sky-50 p-2.5 text-[12px] ring-1 ring-sky-100"><b className="text-sky-800">📞 Sharyn — Outreach &amp; systems</b><div className="text-slate-600">Calls, follow-ups, lining up buyers/agents, arming sends.</div></div>
-              <div className="rounded-lg bg-violet-50 p-2.5 text-[12px] ring-1 ring-violet-100"><b className="text-violet-800">🗂 Marie — Data &amp; organization</b><div className="text-slate-600">Intake data complete, every deal marketed, board kept clean.</div></div>
+              <div className="rounded-lg bg-violet-50 p-2.5 text-[12px] ring-1 ring-violet-100"><b className="text-violet-800">🗂 Posting &amp; data <span className="font-semibold text-violet-400">(unassigned)</span></b><div className="text-slate-600">Intake data complete, every deal marketed, board kept clean.</div></div>
             </div>
           </Card>
 
@@ -1061,10 +1061,10 @@ export default async function DispoPage({ searchParams }: { searchParams: Promis
               </div>
             </Card>
             <Card className="p-3">
-              <div className="mb-2 flex items-center gap-2"><span className="text-[11px] font-bold uppercase tracking-wide text-violet-700">🗂 Marie&apos;s lane — data &amp; marketing</span><span className="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">{marieQueue.length}</span></div>
+              <div className="mb-2 flex items-center gap-2"><span className="text-[11px] font-bold uppercase tracking-wide text-violet-700">🗂 Posting &amp; data lane <span className="text-violet-400">(unassigned)</span></span><span className="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700">{postingQueue.length}</span></div>
               <div className="space-y-1.5">
-                {marieQueue.length === 0 && <p className="py-2 text-center text-[12px] text-slate-400">✅ All caught up — intake + marketing complete.</p>}
-                {marieQueue.slice(0, 40).map((it, i) => (
+                {postingQueue.length === 0 && <p className="py-2 text-center text-[12px] text-slate-400">✅ All caught up — intake + marketing complete.</p>}
+                {postingQueue.slice(0, 40).map((it, i) => (
                   <Link key={`${it.oppId}-${i}`} href={`/crm/${it.oppId}`} className={`block rounded-lg px-2.5 py-1.5 ring-1 ${it.urgent ? "bg-amber-50 ring-amber-200" : "bg-slate-50 ring-slate-100"} hover:bg-white`}>
                     <div className="text-[12px] font-bold text-slate-800">{it.label}</div>
                     <div className="text-[10px] text-slate-500">{it.detail}</div>

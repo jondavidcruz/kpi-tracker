@@ -1,5 +1,5 @@
 // ☀️ Dispo Command Center data (Jon 2026-10-22). One query pass over the open dispo
-// deals that answers "what do Marie & Sharyn work right now?" — deals out that still
+// deals that answers "what does the dispo team work right now?" — deals out that still
 // need offers, buyer follow-ups due today, deals going stale, deals not out yet, hot
 // inbound replies, and the hottest buyers. Everything the dispo flow already records,
 // pulled into one prioritized board. Server-only (imports db).
@@ -19,7 +19,7 @@ export type CmdDeal = { id: string; addr: string; owner: string; stage: string; 
 export type CmdFollowup = { oppId: string; entryId: string; name: string; kind: string; phone?: string; dealAddr: string; nextFollowUp: string; overdueDays: number; stage: string };
 export type CmdReply = { oppId: string; addr: string; who: string; channel: string; snippet: string; atIso: string };
 export type CmdHotBuyer = { key: string; name: string; phone?: string; buyerId?: string; heat: Heat; deals: number; offers: number };
-// 📋 per-rep accountability — hold Marie & Sharyn to their deals (Jon 2026-10-23)
+// 📋 per-rep accountability — hold the dispo team to their deals (Jon 2026-10-23)
 export type CmdRep = { name: string; deals: number; overdue: number; dueToday: number; needOffers: number; stuck: number; idle: number };
 
 export type DispoCommand = {

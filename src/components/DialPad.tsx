@@ -563,7 +563,7 @@ export default function DialPad({ floating = false, owner = false }: { floating?
             // this computer either way). The claim must be for THIS ring (newer
             // than ringStart): a stale claim from a PRIOR call was auto-answering
             // the next one on the previous answerer's browser, stealing it from
-            // whoever actually clicked (Jon 2026-10-21: Marie clicked, Michelle connected).
+            // whoever actually clicked (Jon 2026-10-21: one rep clicked, another connected).
             const claimPoll = setInterval(async () => {
               if (!incomingCallRef.current) { clearInterval(claimPoll); return; }
               try {

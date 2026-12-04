@@ -27,7 +27,7 @@ export async function autoCloseAbandonedSessions(now: Date = new Date()): Promis
     orderBy: { at: "asc" },
     select: { userId: true, date: true, kind: true, at: true },
   });
-  // userId → name, so per-person shift ends (e.g. Marie's 7pm) apply to the cap.
+  // userId → name, so per-person shift ends apply to the cap.
   const nameById = new Map((await db.user.findMany({ select: { id: true, name: true } })).map((u) => [u.id, u.name]));
 
   // Group by user|date.

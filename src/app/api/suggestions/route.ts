@@ -2,7 +2,7 @@
 //   GET  → list existing suggestions (so an agent can avoid duplicates)
 //   POST → add a suggestion { title, rationale?, category?, impact?, effort? }
 // Write is intentionally limited to creating *proposals*; it can't accept,
-// apply, or change anything — Jon/Marie decide on the AI Updates tab.
+// apply, or change anything — Jon decides on the AI Updates tab.
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 

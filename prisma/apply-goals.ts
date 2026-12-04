@@ -42,8 +42,8 @@ async function main() {
   await setKpiGoal("acq_talk_time", "at_least", 5400);
 
   // Dispositions — set stretch goals on the EXISTING app KPIs (kept per user choice).
-  // base goal = Marie (25h); Sharyn (37h) gets a higher per-rep target.
-  await setKpiGoal("buyers_contacted", "at_least", 80); // Marie proven 62 -> 80 stretch
+  // Sharyn (37h) per-rep target.
+  await setKpiGoal("buyers_contacted", "at_least", 80);
   await setKpiGoal("new_buyers", "at_least", 2); // ~ buyers qualified proven 2.4
   await setKpiGoal("deals_sold", "at_least", 2); // ~ deals sent proven; stretch
   // deals_under_contract + avg_days_to_sell stay tracked
@@ -54,12 +54,10 @@ async function main() {
   await setTarget("offers_made", "Michelle", 2);
   await setTarget("acq_talk_time", "Michelle", 5400); // 1:30
 
-  // Sharyn (37h) — proven ~2x Marie
+  // Sharyn (37h)
   await setTarget("buyers_contacted", "Sharyn", 140);
   await setTarget("new_buyers", "Sharyn", 3);
   await setTarget("deals_sold", "Sharyn", 4);
-  // Marie (25h) — base goals already fit (80/2/2); add explicit for clarity
-  await setTarget("buyers_contacted", "Marie", 80);
 
   console.log("== Team monthly goals ==");
   await setKpiGoal("contracts_sent", "at_least", 20); // was 30

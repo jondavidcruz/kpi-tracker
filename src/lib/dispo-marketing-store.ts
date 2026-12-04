@@ -8,7 +8,7 @@ import { MARKETING_STEPS, type MarketingStep, type MarketingOwner } from "./disp
 
 const CAT = "__marketing_steps__";
 const GROUPS = new Set(["active", "passive"]);
-const OWNERS = new Set(["sharyn", "marie"]);
+const OWNERS = new Set(["sharyn", "posting"]);
 
 function clean(raw: unknown): MarketingStep[] | null {
   if (!Array.isArray(raw)) return null;
@@ -20,7 +20,8 @@ function clean(raw: unknown): MarketingStep[] | null {
     const key = String(o.key ?? "").trim().slice(0, 60);
     const label = String(o.label ?? "").trim().slice(0, 160);
     const group = String(o.group ?? "");
-    const owner = String(o.owner ?? "");
+    let owner = String(o.owner ?? "");
+    if (owner === "marie") owner = "posting"; // legacy stored rows → renamed lane (Marie left 2026-12-04)
     if (!key || !label || seen.has(key) || !GROUPS.has(group) || !OWNERS.has(owner)) continue;
     seen.add(key);
     out.push({ key, label, group: group as "active" | "passive", owner: owner as MarketingOwner, ...(o.hint ? { hint: String(o.hint).trim().slice(0, 240) } : {}) });

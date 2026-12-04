@@ -63,10 +63,10 @@ export async function getVto() {
 
 /** Everyone who appears on a scorecard = active + has a position assigned.
  *  Role (permission: rep/manager/admin) is independent of position (which
- *  scorecard), so a manager/admin like Marie or Jon can still log their own KPIs. */
+ *  scorecard), so a manager/admin like Jon can still log their own KPIs. */
 // Display order for reps across all KPI views (by first name). Anyone not listed
 // falls to the end, alphabetically. Edit this list to reorder the team.
-const REP_ORDER = ["Michelle", "Jon", "Sharyn", "Marie"];
+const REP_ORDER = ["Michelle", "Jon", "Sharyn"];
 function repRank(name: string): number {
   const first = name.split(" ")[0].toLowerCase();
   const i = REP_ORDER.findIndex((n) => n.toLowerCase() === first);

@@ -1,4 +1,4 @@
-// Weekly EOS pulse email to managers (Marie + Jon): off-track Rocks, To-Do
+// Weekly EOS pulse email to the managers: off-track Rocks, To-Do
 // completion, and open-issue counts so accountability doesn't depend on anyone
 // opening the app. Deliberately leaks NO owner-only issue/to-do text — only
 // public Rock titles and aggregate counts.

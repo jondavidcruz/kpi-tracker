@@ -13,7 +13,7 @@ export default function DispoMarketingChecklist({ oppId, done, steps = MARKETING
   const n = MARKETING_STEPS_LIVE.filter((s) => doneSet.has(s.key)).length;
   const groups: { group: "active" | "passive"; label: string }[] = [
     { group: "active", label: "📞 Active outreach — Sharyn (calls / emails / texts)" },
-    { group: "passive", label: "📰 Posting & listing — Marie (the platforms)" },
+    { group: "passive", label: "📰 Posting & listing — unassigned (the platforms)" },
   ];
   return (
     <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">

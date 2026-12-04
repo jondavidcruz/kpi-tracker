@@ -18,7 +18,6 @@ export const dynamic = "force-dynamic";
 const CERTS: Array<{ first: string; title: string; track: string; criteria: string; started?: string; certifiedOn?: string }> = [
   { first: "michelle", title: "Certified Acquisitions Specialist", track: "Acquisitions", criteria: "Mastered the full seller journey — first call to signed contract" },
   { first: "sharyn", title: "Certified Dispositions Specialist", track: "Dispositions", criteria: "Mastered the 24-hour dispo machine — comp to closed" },
-  { first: "marie", title: "Certified Dispositions Specialist", track: "Dispositions", criteria: "Mastered the 24-hour dispo machine — comp to closed" },
 ];
 const TRACK_CERT: Record<string, { title: string; track: string; criteria: string }> = {
   acquisitions: { title: "Certified Acquisitions Specialist", track: "Acquisitions", criteria: "Completed the A→Z acquisitions process independently — first contract signed solo" },

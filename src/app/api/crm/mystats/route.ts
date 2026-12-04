@@ -64,7 +64,7 @@ export async function GET() {
     }));
   };
   // Who sees which breakdown (Jon 2026-11-10): STRICTLY by department. Acquisitions (Jon, Nick,
-  // Michelle, Kyle) see only AQ (offers / contracts sent / signed); dispositions (Sharyn, Marie) see
+  // Michelle, Kyle) see only AQ (offers / contracts sent / signed); dispositions (Sharyn, Michelle) see
   // only Dispo (buy-boxes / deals sent / offers received). Jon is the owner but runs acquisitions, so
   // he's treated as AQ here. Nobody sees both; anyone else (cc_lm etc.) sees none.
   const showDepts = me!.position === "dispositions" ? ["dispositions"]

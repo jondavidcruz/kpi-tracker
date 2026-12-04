@@ -341,7 +341,7 @@ export default async function TeamRosterPage({ searchParams }: { searchParams: P
           const p = byUser.get(u.id);
           // C-suite OWNERS (Jon + Enrico only) get the distinct card — no pay/
           // promotion fields (their "revenue" is whole-company profit). EVERYONE
-          // else — incl. Marie (admin) and Viktoriia (salary) — gets the same full
+          // else — incl. admins and Viktoriia (salary) — gets the same full
           // card with pay fields (Jon 2026-10-15: "make all cards the same except C-suite").
           const isOwner = ["jon", "jonathan", "enrico"].includes(u.name.trim().split(/\s+/)[0].toLowerCase());
           const myDocs = docsByUser.get(u.id) ?? [];

@@ -66,7 +66,7 @@ async function payrollContext(me: User): Promise<string> {
     }
     const pe = payByUser.get(u.id);
     const paidH = pe?.manualHours != null ? pe.manualHours : autoH;
-    let line = `- ${u.name}: paid ${fmtHours(paidH)} (clock-tracked ${fmtHours(autoH)}${pe?.manualHours != null ? ", entered by Marie" : ""})`;
+    let line = `- ${u.name}: paid ${fmtHours(paidH)} (clock-tracked ${fmtHours(autoH)}${pe?.manualHours != null ? ", entered by a manager" : ""})`;
     if (showPay) {
       const rate = parseHourly(profByUser.get(u.id)?.payScale);
       const bonus = bonusByUser.get(u.id) ?? 0;
@@ -119,7 +119,7 @@ async function scheduleContext(me: User): Promise<string> {
 async function alertsContext(me: User): Promise<string> {
   if (!isManager(me)) return "Alerts are manager-only.";
   const open = await db.alert.count({ where: { status: "open" } });
-  return `ALERTS: ${open} alert(s) currently open/unresolved. Marie should justify or resolve each by end of day (7pm).`;
+  return `ALERTS: ${open} alert(s) currently open/unresolved. A manager should justify or resolve each by end of day (7pm).`;
 }
 
 async function dashboardContext(): Promise<string> {

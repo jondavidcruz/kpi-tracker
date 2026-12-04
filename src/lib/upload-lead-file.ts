@@ -2,7 +2,7 @@
 // ≤4MB chunks THROUGH our own server (same-origin, each request under Vercel's
 // ~4.5MB body cap; the server forwards each chunk to Drive's resumable session).
 // This avoids BOTH the platform body cap AND the cross-origin PUT the browser
-// couldn't make directly — the two reasons uploads failed for Marie & Michelle
+// couldn't make directly — the two reasons uploads failed for the team
 // (Jon 2026-10-27). Used by the Documents panel and the note composers.
 type UploadArgs = {
   oppId: string;

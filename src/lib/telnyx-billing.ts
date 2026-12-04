@@ -206,7 +206,7 @@ export async function telnyxCommsBreakdown(startISO: string, endISO: string): Pr
 
 // 🧮 TEAM KPI RECONCILIATION against the Telnyx carrier truth (Jon 2026-11-19).
 // The per-rep /kpi-audit page verifies a rep's scorecard against WAR ROOM CRM records — but the
-// CRM never sees Direct REI calls, so reps who dial on Direct REI (e.g. Marie) can't be verified
+// CRM never sees Direct REI calls, so reps who dial on Direct REI can't be verified
 // there. Telnyx bills BOTH Direct REI + War Room, so a TEAM-level talk-time reconciliation is the
 // one carrier cross-check that covers everything. TALK TIME is the honesty anchor: you physically
 // cannot log more talk than the carrier billed, so reported-talk > carrier-talk = padding.

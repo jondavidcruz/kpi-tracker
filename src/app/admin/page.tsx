@@ -301,7 +301,7 @@ export default async function AdminPage({
             </label>
             <label className="sm:col-span-2">
               <span className={labelCls}>Weekly report email recipients (Monday AM team KPIs)</span>
-              <input name="weeklyEmailRecipients" defaultValue={settings.weeklyEmailRecipients} placeholder="you@gmail.com, marie@gmail.com" className={inputCls} />
+              <input name="weeklyEmailRecipients" defaultValue={settings.weeklyEmailRecipients} placeholder="you@gmail.com, teammate@gmail.com" className={inputCls} />
             </label>
             <label>
               <span className={labelCls}>Email from address</span>
@@ -459,7 +459,7 @@ export default async function AdminPage({
                 { env: "REGRID_API_KEY", name: "Regrid parcels", powers: "packet builder: parcel polygon · acreage · zoning by APN", get: "regrid.com → account → API token" },
                 { env: "GOOGLE_MAPS_API_KEY", name: "Google Maps (Static + Geocoding)", powers: "packet aerials w/ parcel outline · faster cascade geocoding", get: "console.cloud.google.com → APIs → Maps Static API + Geocoding API" },
                 { env: "DIRECTREI_API_KEY", name: "Direct REI", powers: "contacts/campaigns/deals sync (calls stay CSV import)", get: "Direct REI → Settings → API & Zapier → + Create API key" },
-                { env: "RENTCAST_API_KEY", name: "RentCast comps", powers: "LIVE: 🔎 pull value & comps on the calculator (Sharyn+Marie, hard-capped 50/mo)", get: "rentcast.io → API" },
+                { env: "RENTCAST_API_KEY", name: "RentCast comps", powers: "LIVE: 🔎 pull value & comps on the calculator (Sharyn, hard-capped 50/mo)", get: "rentcast.io → API" },
                 { env: "REIAI_API_KEY", name: "REI AI comps", powers: "NEXT: comps into the calculator — waiting on their API docs (paste the support email)", get: "REI AI → support" },
                 { env: "DEALMACHINE_API_KEY", name: "DealMachine", powers: "NEXT: property autofill (sqft · year · lot · est. value · owner equity) + mail sequences for the Mailers KPI", get: "DealMachine → Automation → API Docs" },
                 { env: "TELNYX_API_KEY", name: "Telnyx (all lines)", powers: "LIVE: phone health + A2P/10DLC checks on every calling & SMS number", get: "telnyx.com portal" },

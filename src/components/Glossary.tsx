@@ -43,7 +43,7 @@ const TERMS: Term[] = [
   { term: "Purchase agreement", abbr: "PSA", def: "The contract between buyer and seller — price, terms, timeline. What we assign.", tag: "process" },
   { term: "EMD", def: "See Earnest money — the good-faith deposit.", tag: "process" },
 
-  { term: "Disposition", abbr: "Dispo", def: "Selling the deal — marketing a contract to our buyer list and getting it assigned/closed. (Marie & Sharyn.)", tag: "people" },
+  { term: "Disposition", abbr: "Dispo", def: "Selling the deal — marketing a contract to our buyer list and getting it assigned/closed. (Sharyn, with Michelle backup.)", tag: "people" },
   { term: "Acquisition", abbr: "AQ", def: "Getting the deal — talking to sellers, making offers, getting contracts signed. (Michelle.)", tag: "people" },
   { term: "Buyer's list", def: "Our vetted list of cash buyers, flippers, and developers we blast new deals to.", tag: "people" },
   { term: "Cash buyer", def: "An investor who buys without a loan — fast, reliable closings. Our best end buyers.", tag: "people" },

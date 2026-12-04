@@ -1,5 +1,5 @@
 // ☀️ Dispo Command Center — the "run your day" board (Jon 2026-10-22). One screen
-// for Marie & Sharyn: what's out needing offers, buyers due today, deals going cold,
+// for the dispo team: what's out needing offers, buyers due today, deals going cold,
 // what's not out yet, hot replies, and the hottest buyers. Everything links back to
 // the deal. Presentational — data comes from getDispoCommandData().
 import Link from "next/link";
@@ -79,7 +79,7 @@ export default function DispoCommandCenter({ data }: { data: DispoCommand }) {
         <Stat label="New replies" value={s.replies} tone="sky" />
       </div>
 
-      {/* 📋 Accountability — Marie & Sharyn vs their deals */}
+      {/* 📋 Accountability — dispo reps vs their deals */}
       {data.reps.length > 0 && (
         <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
           <div className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-slate-500">📋 Accountability — who owns what</div>

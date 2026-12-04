@@ -18,7 +18,7 @@ export default async function CrmTasksPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const v = ["today", "overdue", "upcoming", "done"].includes(sp.v ?? "") ? sp.v! : "all";
   // Default = MINE (Jon 2026-10-08); "Everyone" is ?who=all. Managers AND
-  // leadership (Jon/Enrico/Viktoriia/Marie) can pick anyone / all / the shared 🏛 queue.
+  // leadership (Jon/Enrico/Viktoriia) can pick anyone / all / the shared 🏛 queue.
   const canPickWho = manager || lead;
   const who = (sp.who === LEADERSHIP_ASSIGNEE && lead) ? LEADERSHIP_ASSIGNEE
     : canPickWho ? (sp.who === "all" ? "" : (sp.who ?? me!.name))
@@ -114,7 +114,7 @@ export default async function CrmTasksPage({ searchParams }: { searchParams: Pro
             <Link prefetch={false} href={`/crm/tasks?v=${v}&who=all&dept=dispositions`} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${dept === "dispositions" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>📦 Dispositions · {deptTotals.dispositions} today</Link>
             <Link prefetch={false} href={`/crm/tasks?v=${v}&who=all&dept=marketing`} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${dept === "marketing" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>📣 Marketing · {deptTotals.marketing} today</Link>
             {lead && (
-              <Link prefetch={false} href={`/crm/tasks?v=${v}&who=${encodeURIComponent(LEADERSHIP_ASSIGNEE)}`} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${who === LEADERSHIP_ASSIGNEE ? "bg-amber-500 text-white" : "bg-amber-100 text-amber-800 hover:bg-amber-200"}`} title="Shared leadership queue — Jon, Enrico, Viktoriia, Marie">🏛 Leadership · {deptTotals.leadership} today</Link>
+              <Link prefetch={false} href={`/crm/tasks?v=${v}&who=${encodeURIComponent(LEADERSHIP_ASSIGNEE)}`} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${who === LEADERSHIP_ASSIGNEE ? "bg-amber-500 text-white" : "bg-amber-100 text-amber-800 hover:bg-amber-200"}`} title="Shared leadership queue — Jon, Enrico, Viktoriia">🏛 Leadership · {deptTotals.leadership} today</Link>
             )}
           </div>
         </div>

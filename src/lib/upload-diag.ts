@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 
 // 🔎 Record the LAST upload failure so Jon/dev can see exactly why a rep's upload
-// failed (Jon 2026-10-27: Marie's uploads "still don't work" and the client only
+// failed (Jon 2026-10-27: a rep's uploads "still don't work" and the client only
 // shows a short message). Read it via GET /api/crm/upload-doc?diag=1 (owner only).
 export async function noteUploadDiag(stage: string, msg: string, actor: string): Promise<void> {
   try {

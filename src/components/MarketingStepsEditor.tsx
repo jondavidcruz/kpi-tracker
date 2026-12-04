@@ -38,7 +38,7 @@ export default function MarketingStepsEditor({ initial }: { initial: MarketingSt
 
   const groups: { group: "active" | "passive"; owner: MarketingOwner; label: string }[] = [
     { group: "active", owner: "sharyn", label: "📞 Active outreach — Sharyn (calls / emails / texts)" },
-    { group: "passive", owner: "marie", label: "📰 Posting & listing — Marie (the platforms)" },
+    { group: "passive", owner: "posting", label: "📰 Posting & listing — unassigned (the platforms)" },
   ];
 
   return (

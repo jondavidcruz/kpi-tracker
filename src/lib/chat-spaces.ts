@@ -4,7 +4,7 @@
 //   kpi          → ONE compact end-of-day KPI snapshot, nothing else
 //   phonehealth  → number rotation + text deliverability only (weekly-ish)
 //   receipts     → PDF receipts from subscriptions
-//   leadership   → Friday leadership-call notes (C-suite + Marie)
+//   leadership   → Friday leadership-call notes (C-suite)
 //   team         → wins + closed deals, whole company
 //   acquisitions → offers in motion (made / captured / negotiating)
 //   dispositions → buyer/developer sourcing + "to research" lists for the dispo team

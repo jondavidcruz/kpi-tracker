@@ -2,7 +2,7 @@ import { db } from "./db";
 import { searchConversations, getMessages, searchOpportunities } from "./reireply";
 
 // Pipelines we read for stage-move KPIs: AQ Developer + Traditional (Michelle) and
-// DS: Close Profits (Marie/Sharyn). Each opportunity is credited to its assignedTo.
+// DS: Close Profits (dispositions). Each opportunity is credited to its assignedTo.
 const PIPELINES = ["KkdpJx35dU4cLtYY9vXP", "8R4HDQD1nUGOUxGCxuCe", "Jm90sKZNvl8e5fKparhv"];
 const STAGE_KPI: Record<string, string> = {
   // Process call done = card reaches comp/numbers review (per Jon)
@@ -48,7 +48,6 @@ export const AGENTS: AgentCfg[] = [
   // Buyer Conversations back to MANUAL (Jon 2026-10-07: it's on the girls'
   // manual list) — dials/answered/talk stay automatic.
   { crm: "cBEywYYmuWQ4u5LE6Guj", first: "sharyn", talk: "ds_talk_time", dials: "buyers_contacted", answered: "answered_calls" },
-  { crm: "IqYEt2UrQ6gVToOzsaaw", first: "marie", talk: "ds_talk_time", dials: "buyers_contacted", answered: "answered_calls" },
 ];
 
 // UTC ms bounds of a calendar day in `tz` (DST-safe).
@@ -159,7 +158,7 @@ export async function pullOpps(date: string, tz: string): Promise<OppPull> {
       const ms = typeof changeRaw === "number" ? changeRaw : Date.parse(String(changeRaw ?? 0));
       if (!(ms >= start && ms < end)) continue;
       // Some stages always credit a fixed rep regardless of the card owner — e.g.
-      // COMP REVIEW means Marie comped it, even on Michelle's AQ pipeline.
+      // COMP REVIEW is credited to a fixed rep when configured, even on another pipeline.
       const fixed = STAGE_FIXED_REP[String(o.pipelineStageId ?? "")];
       const owner = fixed ? `fixed:${fixed}` : String(o.assignedTo ?? "");
       const k = `${owner}|${kpi}`;
@@ -198,9 +197,9 @@ async function upsertEntry(kpiKey: string, userId: string, date: string, value: 
  *  Manual entries still win (upsertEntry rule). */
 export async function feedCrmBrowserCalls(date: string, tz: string): Promise<Record<string, number>> {
   const { start, end } = dayBounds(date, tz);
-  // 🔁 REI Reply / GoHighLevel RETIRED (Jon 2026-11-19: "we don't have REI Reply anymore — Marie
+  // 🔁 REI Reply / GoHighLevel RETIRED (Jon 2026-11-19: "we don't have REI Reply anymore — the team
   // calls on Direct REI and War Room"). So EVERY rep's call KPIs now feed from WAR ROOM CrmEvents,
-  // not GHL. (Previously this skipped the GHL-list reps — Marie/Michelle/Sharyn — so their War Room
+  // not GHL. (Previously this skipped the GHL-list reps — Michelle/Sharyn — so their War Room
   // calls never counted once GHL died. Now they do.) Per-rep KPI keys come from the AGENTS map when
   // present, else the role default. NOTE: Direct REI calls aren't logged as War Room events, so they
   // aren't per-rep attributable here — the Telnyx team verification covers total channel volume.

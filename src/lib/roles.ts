@@ -47,9 +47,8 @@ export function positionLabel(key: string): string {
 // Jon 2026-12-02: the acquisitions+dispositions team is now just Sharyn & Michelle,
 // and they help each other out — so BOTH carry BOTH scorecards. Sharyn stays primary
 // Dispositions + secondary Acquisitions; Michelle stays primary Acquisitions +
-// secondary Dispositions. (Marie kept floating both offices.)
+// secondary Dispositions. (Marie removed 2026-12-04 — no longer with the company.)
 export const SECONDARY_POSITION: Record<string, string> = {
-  marie: "acquisitions",     // primary Dispositions; floats both offices
   sharyn: "acquisitions",    // primary Dispositions + secondary Acquisitions
   michelle: "dispositions",  // primary Acquisitions + secondary Dispositions
 };

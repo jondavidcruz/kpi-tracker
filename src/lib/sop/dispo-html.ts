@@ -241,7 +241,7 @@ button.reset:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
 <header>
   <div class="eyebrow">Freedom Offers LLC · Dispositions</div>
   <h1>Pre-Contract Dispo SOP</h1>
-  <p class="sub">How Marie and Sharyn take one land lead that is <em>not yet under contract</em> and work it all the way out to every buyer agent and developer — before touching the next one.</p>
+  <p class="sub">How Sharyn takes one land lead that is <em>not yet under contract</em> and works it all the way out to every buyer agent and developer — before touching the next one.</p>
 </header>
 
 <div class="prime">
@@ -457,7 +457,7 @@ button.reset:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
         <li><label><input type="checkbox"><span><strong>Owner name is blurred</strong> on the parcel map — including neighbor-owner labels.</span></label></li>
         <li><label><input type="checkbox"><span>Cover jurisdiction is right: <code class="mono">City of ___, ___ County</code> or <code class="mono">___ County, Unincorporated</code>.</span></label></li>
         <li><label><input type="checkbox"><span><strong>No asking price anywhere in the packet.</strong> Buyers submit what they can pay and how they want to structure it.</span></label></li>
-        <li><label><input type="checkbox"><span>Contact line reads <strong class="mono">1-877-652-8991</strong> — Sharyn and Marie. Not Jon's number.</span></label></li>
+        <li><label><input type="checkbox"><span>Contact line reads <strong class="mono">1-877-652-8991</strong> — Sharyn. Not Jon's number.</span></label></li>
         <li><label><input type="checkbox"><span>This is <strong>Template A</strong> (pre-contract). Template B language implies we control the property. We do not yet.</span></label></li>
         <li><label><input type="checkbox"><span>Every flag is either resolved or disclosed in the packet text.</span></label></li>
         <li><label><input type="checkbox"><span><strong>Jon has signed off for release.</strong> The packet goes to him the moment it is built; the cascade does not start until he answers.</span></label></li>
@@ -545,7 +545,7 @@ button.reset:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
     </div>
   </div>
   <div class="pbody">
-    <p>Offers come to <strong>Sharyn and Marie</strong>. Capture the same five things on every one, or you cannot compare them:</p>
+    <p>Offers come to <strong>Sharyn</strong>. Capture the same five things on every one, or you cannot compare them:</p>
     <div class="fields">
       <div class="field"><div class="fn">Price</div><div class="fv">The number offered</div></div>
       <div class="field"><div class="fn">Structure</div><div class="fv">Cash, terms, subject-to</div></div>
@@ -567,7 +567,7 @@ button.reset:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
         <li><strong>No asking price is published.</strong> Buyers submit what they can pay and how they want to structure it.</li>
         <li><strong>Freedom Offers controls title and escrow.</strong> The buyer does not select the title company.</li>
         <li><strong>Buyer pays all closing costs.</strong></li>
-        <li>All offers and deal questions route to Sharyn and Marie:<br><span class="ph">1-877-652-8991</span></li>
+        <li>All offers and deal questions route to Sharyn:<br><span class="ph">1-877-652-8991</span></li>
       </ol>
     </div>
 
@@ -601,7 +601,7 @@ button.reset:focus-visible{outline:2px solid var(--gold); outline-offset:2px}
           <tr><td>Deal ID</td><td>auto</td><td>One per parcel. Two parcels from one seller are two deals.</td></tr>
           <tr><td>Address + APN</td><td>text</td><td>APN is the real key. Addresses get mistyped.</td></tr>
           <tr><td>Phase</td><td>one of 6</td><td>Drives the board columns. Only one phase at a time.</td></tr>
-          <tr><td>Owner</td><td>Marie / Sharyn</td><td>No owner, no work. Enforce it.</td></tr>
+          <tr><td>Owner</td><td>Sharyn</td><td>No owner, no work. Enforce it.</td></tr>
           <tr><td>Gates 1–6</td><td>checklist</td><td>A phase cannot advance until its gate is clear.</td></tr>
           <tr><td>Utilities × 3</td><td>one of 3</td><td>Electric, water, sewer. Dropdown, never free text.</td></tr>
           <tr><td>Packet link + version</td><td>link</td><td>Template A or B, and which rebuild.</td></tr>

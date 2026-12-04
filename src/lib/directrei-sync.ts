@@ -1,5 +1,5 @@
 // Direct REI → War Room feed (Jon 2026-10-04). Classifies every contact to a
-// side — SELLER (acquisitions · Michelle) or BUYER (dispo · Marie/Sharyn) —
+// side — SELLER (acquisitions · Michelle) or BUYER (dispo · Sharyn) —
 // and counts new contacts + replies (SMS/email) per day. Replies exclude
 // opt-outs ("take me off" texts aren't interest). Jon's rule first: campaign
 // name containing seller/buyer; contacts in unlabeled campaigns fall back to

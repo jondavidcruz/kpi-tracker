@@ -37,7 +37,7 @@ const SEARCH_KEYWORDS: Record<string, string> = {
   "/deals": "pipeline dispositions",
   "/dispo": "dispositions crm kanban follow-ups follow up buyer agents developers board sell land then sign",
   "/whats-new": "whats new what's new feature updates how to use training rollout release notes",
-  "/sop/dispo": "dispo sop standard operating procedure pre-contract run sheet gates checklist packet cascade marie sharyn",
+  "/sop/dispo": "dispo sop standard operating procedure pre-contract run sheet gates checklist packet cascade sharyn",
   "/sop/list-recycle": "list recycle sop marketing pull dial recycle dealmachine direct rei exhausted lists when to pull new list market research sift import",
   "/sop/acquisitions": "acquisitions sop acq sales rep sop standard operating procedure process call script underwriting mao cash novation offer contract 5 minute speed to lead",
   "/reduction": "price reduction seller negotiate script calculator dom offers",

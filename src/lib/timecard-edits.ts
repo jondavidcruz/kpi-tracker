@@ -1,4 +1,4 @@
-// Verification trail for non-C-suite time edits (Jon 2026-10-07: Marie can
+// Verification trail for non-C-suite time edits (Jon 2026-10-07: non-C-suite can
 // edit the time card, but her edits need Jon/Viktoriia sign-off). Stored as a
 // JSON list in Resource __timecard_edits__, newest first, capped at 200.
 import { db } from "./db";

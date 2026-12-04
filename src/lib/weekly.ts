@@ -105,7 +105,7 @@ export async function sendWeeklyTeamEmail(today: string): Promise<boolean> {
     <p style="margin-top:20px;font-size:12px;color:#94a3b8;">Live dashboard: ${APP_URL}/report</p>
   </div>`;
 
-  // Weekly email has its own recipient list (you + Marie), separate from the
+  // Weekly email has its own recipient list (you + leadership), separate from the
   // daily-alert recipients. Falls back to the alert recipients if unset.
   const settings = await getSettings();
   const cfg = await getChannelConfig();
@@ -127,7 +127,7 @@ async function reportCfg() {
     .map((x) => x.trim())
     .filter(Boolean);
   // Use ONLY the report recipient list — do NOT fall back to the general alert
-  // recipients (Jon 2026-10-15: removing himself + Marie from the daily KPI email
+  // recipients (Jon 2026-10-15: removing himself from the daily KPI email
   // must actually stop it, not silently reroute to the company aliases). Empty = no send.
   return { ...cfg, emailRecipients: list };
 }

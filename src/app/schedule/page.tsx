@@ -88,7 +88,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
         <Card className="p-5" id="availform">
           <h3 className="mb-1 text-sm font-bold text-slate-700">📅 When can you work?</h3>
-          <p className="mb-3 text-xs text-slate-500">Tap a day below, then pick your hours. Jon and Marie schedule around this.</p>
+          <p className="mb-3 text-xs text-slate-500">Tap a day below, then pick your hours. Jon schedules around this.</p>
 
           <div className="mb-3">
             <div className="mb-1 flex items-center justify-between">
@@ -150,7 +150,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
         <Card className="p-5" id="request">
           <h3 className="mb-1 text-sm font-bold text-slate-700">Request time off</h3>
-          <p className="mb-3 text-xs text-slate-500">All time off is <strong>unpaid</strong>. Marie or Jon will approve it.</p>
+          <p className="mb-3 text-xs text-slate-500">All time off is <strong>unpaid</strong>. Jon will approve it.</p>
           <form action={requestTimeOff} className="space-y-2">
             <label className="block"><span className="mb-0.5 block text-[11px] font-semibold text-slate-500">Type</span>
               <select name="type" className={inputCls} defaultValue="vacation">
@@ -519,7 +519,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       {/* MY TIME CARD — PH team only (owner + off-the-clock folks don't punch) */}
       {!offClock && (
         <section className="space-y-2">
-          <TimeClock state={myState.state} sinceMs={myState.since ? myState.since.getTime() : null} workedMin={myWorked} nowMs={now.getTime()} capMs={capMs} shiftEndLabel={shiftEndLabel(today, me.name)} showLunch={me.name.trim().split(/\s+/)[0]?.toLowerCase() !== "marie" && new Date(today + "T12:00:00Z").getUTCDay() !== 5} />
+          <TimeClock state={myState.state} sinceMs={myState.since ? myState.since.getTime() : null} workedMin={myWorked} nowMs={now.getTime()} capMs={capMs} shiftEndLabel={shiftEndLabel(today, me.name)} showLunch={new Date(today + "T12:00:00Z").getUTCDay() !== 5} />
           <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 ring-1 ring-slate-200">
             <span className="font-semibold text-slate-600">Pay policy:</span> lunch is unpaid (no lunch on Fridays — short day) · one paid break up to 15 min/day (longer is unpaid) · clocking in before shift start or staying past shift end isn&apos;t paid.
           </div>
@@ -560,7 +560,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               );
             })}
           </Card>
-          <p className="mt-1.5 text-[11px] text-slate-400">Green = working · amber = break · orange = lunch · red = power/internet outage · grey = not yet / done. The dark line marks now. Michelle &amp; Sharyn work 8–5 Mon–Thu (lunch 1–2) and 8–2 Fri; Marie takes one 15-min break.</p>
+          <p className="mt-1.5 text-[11px] text-slate-400">Green = working · amber = break · orange = lunch · red = power/internet outage · grey = not yet / done. The dark line marks now. Michelle &amp; Sharyn work 8–5 Mon–Thu (lunch 1–2) and 8–2 Fri.</p>
           <p className="mt-1 text-[11px] font-semibold text-emerald-700">💻 Come in 5–10 minutes early for your systems check — log in, run your internet speed test, open your tools — so you&apos;re dialing at shift start. Early minutes are welcome but never counted toward pay (pay always starts at shift start).</p>
         </section>
       )}
@@ -601,7 +601,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         {/* Request form */}
         <Card className="p-5 lg:col-span-1" id="request">
           <h3 className="mb-1 text-sm font-bold text-slate-700">Request time off</h3>
-          <p className="mb-3 text-xs text-slate-500">All time off is <strong>unpaid</strong>. {manager ? "Yours is approved automatically." : "Marie or Jon will approve it."}</p>
+          <p className="mb-3 text-xs text-slate-500">All time off is <strong>unpaid</strong>. {manager ? "Yours is approved automatically." : "Jon will approve it."}</p>
           <form action={requestTimeOff} className="space-y-2">
             {manager && partUsersRaw.length > 0 && (
               <label className="block"><span className="mb-0.5 block text-[11px] font-semibold text-slate-500">Who is this for?</span>
