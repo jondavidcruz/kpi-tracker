@@ -454,6 +454,39 @@ export async function addRepReason(formData: FormData) {
   revalidateAlerts();
 }
 
+/**
+ * One honest root-cause clears a whole SYSTEMIC streak (Jon 2026-12-04: "shorten
+ * this so it's not noise everyday"). When the same KPI is flagged day after day,
+ * the rep's /entry screen now shows ONE card per KPI instead of one per day —
+ * this writes their reason to EVERY still-unanswered open/ack alert for that
+ * (rep, KPI), so the streak stops re-prompting them daily and the flag is handed
+ * up to leadership (it stays open/ack for the manager's /kpi-flags view, which
+ * already de-dupes to one living flag per person & KPI). Each alert keeps its own
+ * 🤖 machine-context line; the human answer always leads.
+ */
+export async function addRepReasonForKpi(formData: FormData) {
+  const me = await getCurrentUser();
+  if (!me) return;
+  const kpiId = String(formData.get("kpiId") ?? "");
+  const userId = String(formData.get("userId") ?? "");
+  const repReason = String(formData.get("repReason") ?? "").trim();
+  if (!kpiId || !userId || !repReason) return;
+  // Only the rep themselves or a manager may answer a rep's flags.
+  if (userId !== me.id && !isManager(me)) return;
+  const open = await db.alert.findMany({
+    where: { kpiId, userId, status: { in: ["open", "ack"] } },
+    select: { id: true, repReason: true },
+  });
+  for (const a of open) {
+    const lines = (a.repReason ?? "").split("\n").filter(Boolean);
+    const hasHuman = lines.some((l) => !l.startsWith("🤖"));
+    if (hasHuman) continue; // already answered — don't overwrite an earlier honest note
+    const aiLine = lines.find((l) => l.startsWith("🤖"));
+    await db.alert.update({ where: { id: a.id }, data: { repReason: aiLine ? `${repReason}\n${aiLine}` : repReason } });
+  }
+  revalidateAlerts();
+}
+
 // --- Support tickets ---------------------------------------------------------
 // A ticket is inert data: filing one stores text and notifies admins. It NEVER
 // triggers a system change. Only an admin moving it past "new" (setTicketStatus,

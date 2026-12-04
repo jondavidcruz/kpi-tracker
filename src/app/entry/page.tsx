@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { saveDay, addRepReason, refreshCrmToday } from "@/app/actions";
+import { saveDay, addRepReasonForKpi, refreshCrmToday } from "@/app/actions";
 import { toggleCrmTaskAction } from "@/app/crm/actions";
 import { getCurrentUser, isManager, canAccessCSuite, tracksSpeedTest } from "@/lib/auth";
 import { readCommissionPlans, planForUser, pathToGoal } from "@/lib/commissions";
@@ -92,9 +92,41 @@ export default async function EntryPage({
         where: { userId: rep.id, status: { in: ["open", "ack"] } },
         include: { kpi: true },
         orderBy: { date: "desc" },
-        take: 10,
+        take: 60, // wide enough to see a full streak before grouping
       })
     : [];
+  // 🔗 Collapse the daily wall into ONE living card per KPI (Jon 2026-12-04:
+  // "shorten this so it's not noise everyday"). A rep who's behind on the same
+  // KPI for days saw a fresh box per day; now it's one card showing the streak,
+  // and a single honest reason clears all of it (addRepReasonForKpi). Only KPIs
+  // the rep still owes an answer on appear — once answered, the group drops off.
+  const humanLines = (r: string | null) =>
+    (r ?? "").split("\n").filter((l) => l && !l.startsWith("🤖")).join(" ");
+  const aiLineOf = (r: string | null) =>
+    (r ?? "").split("\n").find((l) => l.startsWith("🤖")) ?? "";
+  const flagByKpi = new Map<string, typeof myAlerts>();
+  for (const a of myAlerts) {
+    const g = flagByKpi.get(a.kpiId) ?? [];
+    g.push(a);
+    flagByKpi.set(a.kpiId, g);
+  }
+  const myFlagGroups = [...flagByKpi.values()]
+    .map((alerts) => {
+      const sorted = [...alerts].sort((x, y) => (x.date < y.date ? 1 : -1)); // newest first
+      const latest = sorted[0];
+      const unanswered = sorted.filter((a) => !humanLines(a.repReason));
+      return {
+        kpiId: latest.kpiId,
+        kpi: latest.kpi,
+        latest,
+        count: sorted.length, // days flagged (within the window)
+        unanswered: unanswered.length,
+        systemic: sorted.length >= 3, // same KPI, 3+ days → not a one-off
+        ai: aiLineOf(latest.repReason),
+      };
+    })
+    .filter((g) => g.unanswered > 0) // only what the rep still owes an answer on
+    .sort((a, b) => b.count - a.count); // worst streaks first
   // ✅ EOD task accountability (Jon 2026-10-08): open tasks due today/overdue
   // stare the rep in the face on their KPI screen — no more forgotten tasks.
   const myOpenTasks = rep
@@ -324,33 +356,33 @@ export default async function EntryPage({
         </section>
       )}
 
-      {rep && myAlerts.length > 0 && (
+      {rep && myFlagGroups.length > 0 && (
         <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-5">
           <h2 className="text-base font-bold text-slate-800">⚠️ Your flagged KPIs</h2>
-          <p className="mb-3 text-sm text-slate-500">The 🤖 line is machine context (hours worked, signals) — it is NOT your answer. Write what actually happened in your own words, fresh each day. Copy-pasted answers get flagged to leadership.</p>
+          <p className="mb-3 text-sm text-slate-500">One card per KPI — the 🤖 line is machine context (hours, signals), not your answer. For a KPI you&apos;ve been behind on for days, one honest root-cause clears the whole streak; it goes to leadership to fix, not back to you tomorrow.</p>
           <div className="space-y-2">
-            {myAlerts.map((a) => {
-              // 🤖-prefixed lines are AI context; anything else is the human answer
-              const lines = (a.repReason ?? "").split("\n").filter(Boolean);
-              const ai = lines.find((l) => l.startsWith("🤖"));
-              const human = lines.filter((l) => !l.startsWith("🤖")).join(" ");
-              return (
-              <div key={a.id} className="rounded-lg bg-white p-3 ring-1 ring-amber-100">
-                <div className="text-sm font-semibold text-slate-700">{a.kpi.emoji} {a.message}</div>
-                <div className="text-xs text-slate-400">{friendlyDate(a.date)}</div>
-                {ai && <p className="mt-1.5 rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] italic text-slate-500">{ai}</p>}
-                {human ? (
-                  <p className="mt-1.5 rounded-md bg-sky-50 px-2.5 py-1.5 text-xs text-sky-800">You said: {human}</p>
-                ) : (
-                  <form action={addRepReason} className="mt-2 flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="id" value={a.id} />
-                    <input name="repReason" placeholder="what actually happened — your own words, honest" className="min-w-56 flex-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-sm" />
-                    <button className="rounded-md bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700">Add reason</button>
-                  </form>
-                )}
+            {myFlagGroups.map((g) => (
+              <div key={g.kpiId} className="rounded-lg bg-white p-3 ring-1 ring-amber-100">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-700">{g.kpi.emoji} {g.latest.message}</span>
+                  {g.systemic ? (
+                    <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700">🧠 Systemic · flagged {g.count} days</span>
+                  ) : g.count > 1 ? (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">flagged {g.count} days</span>
+                  ) : null}
+                </div>
+                <div className="text-xs text-slate-400">
+                  {g.count > 1 ? `Latest: ${friendlyDate(g.latest.date)}` : friendlyDate(g.latest.date)}
+                </div>
+                {g.ai && <p className="mt-1.5 rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] italic text-slate-500">{g.ai}</p>}
+                <form action={addRepReasonForKpi} className="mt-2 flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="kpiId" value={g.kpiId} />
+                  <input type="hidden" name="userId" value={rep.id} />
+                  <input name="repReason" placeholder={g.systemic ? "root cause — what's really going on (clears the whole streak)" : "what actually happened — your own words, honest"} className="min-w-56 flex-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-sm" />
+                  <button className="rounded-md bg-slate-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700">{g.systemic ? "Clear streak" : "Add reason"}</button>
+                </form>
               </div>
-              );
-            })}
+            ))}
           </div>
         </section>
       )}
